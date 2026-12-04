@@ -112,7 +112,7 @@ a{color:var(--ink);text-decoration:none}
   .arrow.prev{left:6px}.arrow.next{right:6px}
   .foot{left:16px;right:16px;bottom:18px}
   .detail{display:flex;flex-direction:column;overflow-y:auto;padding:84px 22px 40px;gap:24px}
-  .dright{order:-1;height:auto}
+  .dright{order:-1;height:auto;flex:none}
   .poster{height:46svh;flex:none}
   .dtitle{font-size:42px}
   .dsyn{font-size:16px}
@@ -304,6 +304,7 @@ function setActive(i,dir,instant){
 
 /* tabs */
 const tabs=$$('.tabs button'), ind=$('.tabs .ind');
+document.fonts.ready.then(moveInd);
 function moveInd(){
   if(active<0)return;const dec=String(Math.floor(FILMS[active].y/10)*10);
   tabs.forEach(b=>{const on=b.dataset.dec===dec;b.classList.toggle('on',on);
@@ -322,10 +323,18 @@ $('.prev').addEventListener('click',()=>{if(!isOpen)T=Math.round(T)-1;});
 $('.next').addEventListener('click',()=>{if(!isOpen)T=Math.round(T)+1;});
 addEventListener('keydown',e=>{
   if(e.key==='Escape'&&isOpen){closeDetail();return;}
-  if(isOpen)return;
+  if(isOpen){
+    if(e.key==='Tab'){
+      const controls=$$('.detail button, .detail a[href]'), first=controls[0], last=controls[controls.length-1];
+      if(!detail.contains(document.activeElement)||(e.shiftKey?document.activeElement===first:document.activeElement===last)){
+        e.preventDefault();(e.shiftKey?last:first).focus({preventScroll:true});
+      }
+    }
+    return;
+  }
   if(e.key==='ArrowLeft'){T=Math.round(T)-1;e.preventDefault();}
   else if(e.key==='ArrowRight'){T=Math.round(T)+1;e.preventDefault();}
-  else if(e.key==='Enter'&&(document.activeElement===document.body||!document.activeElement)){openDetail();}
+  else if(e.key==='Enter'&&(document.activeElement===document.body||!document.activeElement)){e.preventDefault();openDetail();}
 });
 
 /* wheel */
