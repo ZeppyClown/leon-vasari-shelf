@@ -87,55 +87,22 @@ a{color:var(--ink);text-decoration:none}
 .shelf{position:fixed;inset:0;perspective:2200px;perspective-origin:50% 50%;touch-action:pan-y;z-index:10}
 .stage{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .row{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
-.tape{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.tape{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
 .face{position:absolute;top:calc(var(--H)/-2);height:var(--H);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2px;background-repeat:no-repeat;overflow:hidden}
 .face::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--shade,0);border-radius:inherit}
 .sp{width:var(--ws);left:calc(var(--ws)/-2);transform:translateZ(calc(var(--d)/2))}
 .cv{width:var(--d);left:calc(var(--d)/-2);transform:rotateY(90deg) translateZ(calc(var(--ws)/2));box-shadow:0 30px 60px -28px rgba(20,16,10,.55);overflow:visible}
 .probe{position:absolute;left:-9999px;top:0;width:1px;height:var(--H);visibility:hidden}
 
-/* bookcase (designed by Codex) */
-.plank {
-  position: absolute; left: 0; top: 0; width: 0; height: 0;
-  transform-style: preserve-3d;
-}
-.row-back, .plank { pointer-events: none; }
-.shelf.book-open .face { pointer-events: none; }
-.row-back, .pl-top, .pl-front, .pl-under {
-  position: absolute; left: -80vw; width: 160vw;
-  box-sizing: border-box;
-}
-.row-back {
-  top: calc(-1 * var(--H)); height: calc(var(--H) * 1.5);
-  transform: translateZ(calc(var(--d) * -.5 - 4px));
-  background:
-    linear-gradient(to top, #71614e24, #71614e0a 5%, transparent 19%),
-    repeating-linear-gradient(90deg, #7b6b5410 0 1px, transparent 1px 71px),
-    linear-gradient(90deg, #e1dcd1, #e6e1d7 48%, #e0dbd0);
-}
-.pl-top {
-  height: calc(var(--d) + 18px); transform-origin: 50% 0;
-  transform: translateZ(calc(var(--d) * .5 + 14px)) rotateX(-90deg);
-}
-.pl-top {
-  top: calc(var(--H) * .5);
-  background:
-    linear-gradient(to top, #6d594b20, transparent 28%),
-    repeating-linear-gradient(0deg, #8b79600c 0 1px, transparent 1px 7px),
-    linear-gradient(#e6dfd2, #d9d0be);
-  border-bottom: 1px solid #72634c33;
-}
-.pl-front {
-  top: calc(var(--H) * .5); height: calc(var(--H) * .07);
-  transform: translateZ(calc(var(--d) * .5 + 14px));
-  background:
-    repeating-linear-gradient(0deg, #8c79590d 0 1px, transparent 1px 4px),
-    linear-gradient(#dfd6c5, #d8cebc 72%, #cfc3af);
-  border-top: 1px solid #514b41a6;
-  border-bottom: 1px solid #6d604955;
-}
-/* The two-sided top also paints the quiet underside of neighbouring shelves. */
-.pl-under { display: none; }
+/* bookcase: flat 2D backdrop (colours designed by Codex), only tapes live in 3D */
+.case{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#7b6b5410 0 1px,transparent 1px 71px),linear-gradient(90deg,#e1dcd1,#e6e1d7 48%,#e0dbd0)}
+.pk{position:absolute;left:0;right:0;top:0}
+.pk-sh{position:absolute;left:0;right:0;bottom:100%;height:calc(var(--H)*.28);background:linear-gradient(to top,#71614e24,#71614e0a 18%,transparent)}
+.pk-top{background:linear-gradient(to top,#6d594b20,transparent 28%),repeating-linear-gradient(0deg,#8b79600c 0 1px,transparent 1px 7px),linear-gradient(#e6dfd2,#d9d0be)}
+.pk-front{background:repeating-linear-gradient(0deg,#8c79590d 0 1px,transparent 1px 4px),linear-gradient(#dfd6c5,#d8cebc 72%,#cfc3af);border-top:1px solid #514b41a6;border-bottom:1px solid #6d604955}
+.shelf.book-open .face{pointer-events:none}
+.cvin-txt:empty{display:none}
 
 /* play ring */
 .play{position:fixed;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:1px solid var(--cobalt);color:var(--cobalt);background:rgba(237,235,230,.75);display:flex;align-items:center;justify-content:center;z-index:35;transform:scale(0)}
@@ -204,6 +171,20 @@ a{color:var(--ink);text-decoration:none}
   .arrow.prev{left:6px}.arrow.next{right:6px}
   .foot{left:0;right:0;bottom:0;padding:8px 16px 18px;background:#E3DED4}
 }
+@media (max-width:767px){
+  .bk{font-size:calc(var(--d)*.064)}
+  .cvin{justify-content:flex-start;align-items:stretch;gap:.7em;padding:2.1em 1.5em 1.7em 1.7em;text-align:left}
+  .cvin>.lbl,.cvin-logo{align-self:center}
+  .cvin-kj{writing-mode:horizontal-tb;font-size:1.5em;letter-spacing:.12em;align-self:center}
+  .cvin-logo{margin-top:auto;font-size:1em}
+  .cvin-txt{display:flex;flex-direction:column;gap:.55em;color:var(--ink)}
+  .pg{padding:2.1em 1.5em 1.7em 1.7em;gap:.65em}
+  .ptitle{font-size:1.9em}
+  .psyn{font-size:1em;line-height:1.4}
+  .pcred{font-size:.85em}
+  .pg .box{height:2.3em;padding:0 .8em;font-size:.64em}
+  .pm>.pbtns{flex-direction:column;align-items:flex-start;gap:.45em}
+}
 @media (prefers-reduced-motion:reduce){
   .tabs .ind,.tabs button,.cursor .ring,.cursor .dot,.cursor .cl{transition:none}
 }
@@ -226,6 +207,7 @@ a{color:var(--ink);text-decoration:none}
   <button class="lbl" data-dec="reading">Reading</button>
 </nav>
 
+<div class="case"></div>
 <section class="shelf" aria-label="Filmography shelf"><div class="stage"></div></section>
 
 <button class="play" aria-label="Open film"><svg viewBox="0 0 12 12"><path d="M1 0 L12 6 L1 12 Z" fill="currentColor"/></svg></button>
@@ -245,7 +227,7 @@ a{color:var(--ink);text-decoration:none}
 </footer>
 
 <div id="bookParts" hidden>
-  <div class="bk cvin" aria-hidden="true"><span class="lbl">A Leon Vasari Film</span><span class="cvin-kj"></span><span class="cvin-logo">莱昂·瓦萨里</span></div>
+  <div class="bk cvin" aria-hidden="true"><span class="lbl">A Leon Vasari Film</span><span class="cvin-kj"></span><div class="cvin-txt"></div><span class="cvin-logo">莱昂·瓦萨里</span></div>
   <div class="bk pg" role="dialog" aria-modal="true" aria-label="Film details">
     <div class="pm"><span class="lbl psub"></span></div>
     <div class="pm"><h2 class="ptitle"></h2></div>
@@ -302,6 +284,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.2,.8,.2,1)';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 
+if(innerWidth<768)for(const k of ['spines','fix','fix2'])SHEET[k][0]=SHEET[k][0].replace(/&w=(\d+)/,(m,w)=>'&w='+(w>>1));
 Object.values(SHEET).forEach(([u])=>{const i=new Image();i.src=u;});
 
 function crop(el,key){
@@ -324,12 +307,12 @@ measure();addEventListener('resize',()=>{measure();moveInd();});
 
 /* shelves */
 const ROWS=[['all',[0,1,2,3,4,5,6,7,8,9,10,11]],['read',[0,1,2,3,4]],['rec',[5,6,7,8]],['reading',[9,10,11]]].map(([key,films],idx)=>{
-  const n=films.length, copies=Math.max(3,Math.ceil(30/n)), total=n*copies;
+  const n=films.length, copies=Math.max(3,Math.ceil((innerWidth<768?22:30)/n)), total=n*copies;
   const el=document.createElement('div');el.className='row';el.dataset.row=key;
-  el.innerHTML='<div class="row-back"></div><div class="plank"><div class="pl-top"></div><div class="pl-front"></div><div class="pl-under"></div></div>';
+  const pk=document.createElement('div');pk.className='pk';pk.innerHTML='<div class="pk-sh"></div><div class="pk-top"></div><div class="pk-front"></div>';$('.case').appendChild(pk);
   stage.appendChild(el);
   const start=n*Math.floor(copies/2)+(key==='all'?5:0);
-  const row={key,idx,films,n,total,half:total/2,el,s:start,T:start,tapes:[],tf:'',hidden:false};
+  const row={key,idx,films,n,total,half:total/2,el,pk,pkTop:pk.children[1],pkFront:pk.children[2],pkS:'',s:start,T:start,tapes:[],tf:'',hidden:false};
   for(let v=0;v<total;v++){
     const i=films[v%n], tel=document.createElement('div');tel.className='tape';
     const sp=document.createElement('div');sp.className='face sp';crop(sp,'spine-'+FILMS[i].id);
@@ -454,7 +437,8 @@ const cur=$('.cursor');let curState='';
 function setCur(st){if(st===curState)return;if(curState)cur.classList.remove(curState);if(st)cur.classList.add(st);curState=st;}
 
 /* book */
-const cvin=$('.cvin'), pg=$('.pg'), parts=$('#bookParts'), plines=$$('.pg .pm>*');
+const cvin=$('.cvin'), pg=$('.pg'), parts=$('#bookParts'), plines=$$('.pg .pm>*'), pms=$$('.pg .pm'), cvTxt=$('.cvin-txt');
+function layoutPages(){if(VW<768){cvTxt.append(pms[0],pms[1],pms[2]);cvin.removeAttribute('aria-hidden');}else{pg.prepend(pms[0],pms[1],pms[2]);cvin.setAttribute('aria-hidden','true');}}
 const BOOK_MS=1300;
 let bookTape=null, bookP=0, bookTarget=0, openAt=0;
 const clamp01=x=>x<0?0:x>1?1:x;
@@ -463,7 +447,7 @@ function activeTape(){let best=null,bd=1e9;for(const t of R.tapes){const a=Math.
 function openBook(){
   if(isOpen||!camSettled())return;
   R.T=Math.round(R.s);
-  const tp=activeTape(), f=FILMS[tp.i];
+  const tp=activeTape(), f=FILMS[tp.i];layoutPages();
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.m} min`;
@@ -521,12 +505,15 @@ function frame(now){
     if(bookP===0&&bookTarget===0&&bookTape)finishClose();
   }
   const ba=eio(clamp01(bookP/.45)), bh=eio(clamp01((bookP-.25)/.75));
-  const narrow=VW<768, bs=narrow?0:d/2, bm=narrow?Math.min(2.1,.78*VH/H,.92*VW/d):Math.min((VH-196)/H,(VW-64)/(2*d)), zOpen=2200*(1-1/bm);
+  const narrow=VW<768, bs=d/2, bm=Math.min((VH-196)/H,(VW-(narrow?16:64))/(2*d)), zOpen=2200*(1-1/bm);
   const le=reduced?1:1-Math.exp(-12*dt), lim=VW/2+1.5*d+(bookTape?d:0);
   for(const row of ROWS){
     const off=row.idx-camY;
-    if(Math.abs(off)*gapY>VH/2+H*1.1){if(!row.hidden){row.el.style.visibility='hidden';row.hidden=true;}continue;}
-    if(row.hidden){row.el.style.visibility='';row.hidden=false;}
+    if(Math.abs(off)*gapY>VH/2+H*1.1){if(!row.hidden){row.el.style.display='none';row.pk.style.display='none';row.hidden=true;}continue;}
+    if(row.hidden){row.el.style.display='';row.pk.style.display='';row.hidden=false;}
+    {const Y=off*gapY+H/2, zf=d/2+14, zb=-d/2-4, yf=VH/2+Y*2200/(2200-zf), yb=VH/2+Y*2200/(2200-zb), fh=.07*H*2200/(2200-zf);
+     const top=Y>0?yb:yf, th=Y>0?yf-yb:0, pks=top.toFixed(1)+'|'+th.toFixed(1)+'|'+fh.toFixed(1);
+     if(pks!==row.pkS){row.pkS=pks;row.pk.style.transform=`translate3d(0,${top.toFixed(1)}px,0)`;row.pkTop.style.height=th.toFixed(1)+'px';row.pkFront.style.height=fh.toFixed(1)+'px';}}
     const rtf=`translate3d(0,${(off*gapY).toFixed(2)}px,0)`;if(rtf!==row.tf){row.el.style.transform=rtf;row.tf=rtf;}
     const focus=ss(clamp01(1-Math.abs(off)*1.6)), isR=row===R;
     for(const t of row.tapes){
@@ -534,14 +521,14 @@ function frame(now){
       let x=Fx(r,focus);if(bookTape&&isR)x+=isB?ba*bs:Math.sign(r)*ba*bs;
       const lt=(!isOpen&&hover===t&&(!isR||Math.abs(r)>.5))?1:0;
       t.lift+=(lt-t.lift)*le;if(Math.abs(lt-t.lift)<1e-3)t.lift=lt;
-      if(Math.abs(x)>lim){if(!t.hidden){t.el.style.visibility='hidden';t.hidden=true;}continue;}
-      if(t.hidden){t.el.style.visibility='';t.hidden=false;}
+      if(Math.abs(x)>lim){if(!t.hidden){t.el.style.display='none';t.hidden=true;}continue;}
+      if(t.hidden){t.el.style.display='';t.hidden=false;}
       const o=ss(Math.max(0,1-Math.abs(r)))*focus, cvh=focus<.02;
       if(cvh!==t.cvh){t.cv.style.visibility=cvh?'hidden':'';t.cvh=cvh;}
       const k1=isB?1-ba:1;
       const ry=-90*o+tiltY*o*k1, rx=tiltX*o*k1, rz=-4.5*o*k1, tz=isB?o*.2*H+(zOpen-o*.2*H)*ba:o*.2*H, ty=-o*.025*H*k1-t.lift*.045*H;
       if(isB){
-        const A=176*bh, hg=`rotateY(90deg) translateZ(${(ws/2).toFixed(2)}px) translateX(${(-d/2).toFixed(2)}px) rotateY(${(-A).toFixed(3)}deg) translateX(${(d/2).toFixed(2)}px)`;
+        const A=180*bh, hg=`rotateY(90deg) translateZ(${(ws/2).toFixed(2)}px) translateX(${(-d/2).toFixed(2)}px) rotateY(${(-A).toFixed(3)}deg) translateX(${(d/2).toFixed(2)}px)`;
         if(hg!==t.hg){t.hg=hg;t.cv.style.transform=hg;cvin.style.transform=hg+' rotateY(180deg)';
           cvin.style.setProperty('--shade',((1-bh)*.3).toFixed(3));pg.style.setProperty('--shade',((1-bh)*.16).toFixed(3));}
       }else if(t.hg){t.hg='';}
