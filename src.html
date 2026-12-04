@@ -27,7 +27,7 @@ a{color:var(--ink);text-decoration:none}
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:220px 220px}
 
 /* top bar */
-.top{position:fixed;top:0;left:0;right:0;height:84px;padding:0 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:30}
+.top{position:fixed;top:0;left:0;right:0;height:84px;padding:0 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:38}
 .top .back{justify-self:start}
 .top .career{justify-self:end}
 .logo{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--cobalt)}
@@ -61,6 +61,24 @@ a{color:var(--ink);text-decoration:none}
 .shelf.book-open .face{pointer-events:none}
 .cvin-txt:empty{display:none}
 
+/* hand-made art for books without sheet artwork */
+.art{position:absolute;inset:0;overflow:hidden;border-radius:2px;color:var(--ink);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(130% 95% at 50% 42%,transparent 55%,rgba(70,46,22,.28)),linear-gradient(#E9DFCA,#E1D5BD);
+  background-size:160px 160px,100% 100%,100% 100%;box-shadow:inset 0 0 0 1px rgba(60,40,20,.25)}
+.art svg{display:block}
+.art .badge{border:1.5px solid currentColor;padding:.2em .4em .12em;font-family:var(--serif);font-weight:400;letter-spacing:.02em;line-height:1}
+.art-sp{font-size:calc(var(--ws)*.1);display:flex;flex-direction:column;align-items:center;padding:1.3em 0 1.5em}
+.art-sp svg{width:8em;height:8em;flex:none}
+.art-sp b{writing-mode:vertical-rl;font-family:var(--serif);font-weight:400;font-size:3.6em;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;line-height:1;margin:auto 0;color:var(--cobalt)}
+.art-sp span{font-family:var(--sans);font-weight:600;font-size:.95em;letter-spacing:.18em;margin-bottom:.7em}
+.art-sp .badge{font-size:1.9em}
+.art-cv{font-size:calc(var(--d)*.05);display:flex;flex-direction:column;padding:1.7em 1.5em 1.3em}
+.art-cv small{font-family:var(--sans);font-weight:600;font-size:.62em;letter-spacing:.24em;text-align:center;text-transform:uppercase}
+.art-cv h3{font-family:var(--serif);font-weight:400;font-size:3.6em;line-height:.88;letter-spacing:-.02em;text-transform:uppercase;color:var(--cobalt);text-align:center;margin:.3em 0 .25em}
+.art-cv svg{width:100%;flex:1;min-height:0}
+.art-cv footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.6em;font-family:var(--sans);font-weight:600;font-size:.56em;letter-spacing:.16em;text-transform:uppercase}
+.art-cv .badge{font-size:2em}
+
 /* play ring */
 .play{position:fixed;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:1px solid var(--cobalt);color:var(--cobalt);background:rgba(237,235,230,.75);display:flex;align-items:center;justify-content:center;z-index:35;transform:scale(0)}
 .play svg{width:12px;height:12px;margin-left:2px}
@@ -79,7 +97,7 @@ a{color:var(--ink);text-decoration:none}
 .arrow.prev{left:20px}.arrow.next{right:20px}
 
 /* footer */
-.foot{position:fixed;left:32px;right:32px;bottom:26px;display:flex;justify-content:space-between;z-index:30}
+.foot{position:fixed;left:32px;right:32px;bottom:26px;display:flex;justify-content:space-between;z-index:38}
 
 /* cursor */
 .cursor{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:100;pointer-events:none;display:none;visibility:hidden;will-change:transform}
@@ -139,7 +157,7 @@ a{color:var(--ink);text-decoration:none}
   .ptitle{font-size:1.9em}
   .psyn{font-size:1em;line-height:1.4}
   .pcred{font-size:.85em}
-  .pg .box{height:2.3em;padding:0 .8em;font-size:.64em}
+  .pg .box{display:block;height:auto;min-height:2.3em;padding:.45em .8em;font-size:.64em;white-space:normal;line-height:1.25;text-align:left;max-width:100%}
   .pm>.pbtns{flex-direction:column;align-items:flex-start;gap:.45em}
 }
 @media (prefers-reduced-motion:reduce){
@@ -237,6 +255,12 @@ const FILMS=[
 ];
 const SEC=f=>f.y<1970?'read':f.y<1980?'rec':'reading';
 const N=12;
+const ILL='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="50" cy="42" r="31" fill="#1F3FB0"/><g fill="#E6DBC4"><rect x="14" y="50" width="72" height="2.4"/><rect x="14" y="56" width="72" height="2.4"/><rect x="14" y="62" width="72" height="2.4"/></g><rect x="0" y="73" width="100" height="27" fill="#C8432B"/><rect x="0" y="73" width="100" height="1.6" fill="#141414"/><circle cx="50" cy="45.5" r="4.6" fill="#141414"/><path d="M41 60c0-6 4-9.5 9-9.5s9 3.5 9 9.5z" fill="#141414"/><rect x="35" y="58" width="30" height="4.2" fill="#141414"/><path d="M39 62h22l-3.2 26h-15.6z" fill="#141414"/><rect x="47" y="66" width="6" height="2" fill="#E6DBC4"/></svg>';
+const ART={lecture:{
+  sp:'<div class="art art-sp">'+ILL+'<b>The Last Lecture</b><span>PAUSCH</span><i class="badge">BOOK</i></div>',
+  cv:'<div class="art art-cv"><small>Randy Pausch</small><h3>The Last<br>Lecture</h3>'+ILL+'<footer><span>with Jeffrey Zaslow</span><i class="badge">BOOK</i></footer></div>'}};
+FILMS.push({id:'lecture',art:'lecture',by:'A book by Randy Pausch',t:'The Last Lecture',ro:'SAIGO NO JUGYO',kj:'最後の授業',y:2008,g:'Memoir',len:'206 pages',syn:'Facing a terminal diagnosis, a beloved professor shares stories of childhood dreams, family, and the lessons that give a life meaning.',
+  cr:'Written by Randy Pausch with Jeffrey Zaslow, from his 2007 lecture at Carnegie Mellon, “Really Achieving Your Childhood Dreams.”',cta:'Watch the lecture / 講義を見る',url:'https://youtu.be/ji5_MqicxSo?is=cqsN6IfDPdvuz3Zz'});
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.2,.8,.2,1)';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
@@ -263,7 +287,7 @@ function measure(){
 measure();addEventListener('resize',()=>{measure();moveInd();});
 
 /* shelves */
-const ROWS=[['all',[0,1,2,3,4,5,6,7,8,9,10,11]],['read',[0,1,2,3,4]],['rec',[5,6,7,8]],['reading',[9,10,11]]].map(([key,films],idx)=>{
+const ROWS=[['all',[0,1,2,3,4,5,6,7,8,9,10,11,12]],['read',[0,1,2,3,4]],['rec',[5,6,7,8]],['reading',[9,10,11,12]]].map(([key,films],idx)=>{
   const n=films.length, copies=Math.max(3,Math.ceil((innerWidth<768?22:30)/n)), total=n*copies;
   const el=document.createElement('div');el.className='row';el.dataset.row=key;
   const pk=document.createElement('div');pk.className='pk';pk.innerHTML='<div class="pk-sh"></div><div class="pk-top"></div><div class="pk-front"></div>';$('.case').appendChild(pk);
@@ -272,8 +296,8 @@ const ROWS=[['all',[0,1,2,3,4,5,6,7,8,9,10,11]],['read',[0,1,2,3,4]],['rec',[5,6
   const row={key,idx,films,n,total,half:total/2,el,pk,pkTop:pk.children[1],pkFront:pk.children[2],pkS:'',s:start,T:start,tapes:[],tf:'',hidden:false};
   for(let v=0;v<total;v++){
     const i=films[v%n], tel=document.createElement('div');tel.className='tape';
-    const sp=document.createElement('div');sp.className='face sp';crop(sp,'spine-'+FILMS[i].id);
-    const cv=document.createElement('div');cv.className='face cv';crop(cv,'cover-'+FILMS[i].id);
+    const sp=document.createElement('div');sp.className='face sp';if(FILMS[i].art)sp.innerHTML=ART[FILMS[i].art].sp;else crop(sp,'spine-'+FILMS[i].id);
+    const cv=document.createElement('div');cv.className='face cv';if(FILMS[i].art)cv.innerHTML=ART[FILMS[i].art].cv;else crop(cv,'cover-'+FILMS[i].id);
     tel.append(sp,cv);el.appendChild(tel);
     const t={v,i,row,el:tel,sp,cv,lift:0,hidden:false,sS:-1,cS:-1};row.tapes.push(t);
     tel.addEventListener('pointerenter',()=>{hover=t;});
@@ -395,9 +419,9 @@ function setCur(st){if(st===curState)return;if(curState)cur.classList.remove(cur
 
 /* book */
 const cvin=$('.cvin'), pg=$('.pg'), parts=$('#bookParts'), plines=$$('.pg .pm>*'), pms=$$('.pg .pm'), cvTxt=$('.cvin-txt');
-function layoutPages(){if(VW<768){cvTxt.append(pms[0],pms[1],pms[2]);cvin.removeAttribute('aria-hidden');}else{pg.prepend(pms[0],pms[1],pms[2]);cvin.setAttribute('aria-hidden','true');}}
+function layoutPages(){if(VW<768){cvTxt.append(pms[0],pms[1],pms[2],pms[4]);cvin.removeAttribute('aria-hidden');}else{pg.prepend(pms[0],pms[1],pms[2]);pms[3].after(pms[4]);cvin.setAttribute('aria-hidden','true');}}
 const BOOK_MS=1300;
-let bookTape=null, bookP=0, bookTarget=0, openAt=0;
+let bookFilm=null, bookTape=null, bookP=0, bookTarget=0, openAt=0;
 const clamp01=x=>x<0?0:x>1?1:x;
 const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 function activeTape(){let best=null,bd=1e9;for(const t of R.tapes){const a=Math.abs(rel(R,t.v));if(a<bd){bd=a;best=t;}}return best;}
@@ -407,7 +431,10 @@ function openBook(){
   const tp=activeTape(), f=FILMS[tp.i];layoutPages();
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
-  $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.m} min`;
+  $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||f.m+' min'}`;
+  $('.pcred').innerHTML=f.cr||'Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span>';
+  {const [en,jp]=(f.cta||'Watch the film / 映画を見る').split(' / ');$('.watch').innerHTML=en+' / <span style="white-space:nowrap">'+jp+'</span>';}bookFilm=f;
+  $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';
   $('.psyn').textContent=f.syn;
   $('.cvin-kj').textContent=f.kj;
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
@@ -425,6 +452,7 @@ function finishClose(){
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   document.activeElement&&document.activeElement.blur();
 }
+$('.watch').addEventListener('click',e=>{e.stopPropagation();if(bookFilm&&bookFilm.url)window.open(bookFilm.url,'_blank','noopener');});
 $('.pclose').addEventListener('click',e=>{e.stopPropagation();closeBook();});
 document.addEventListener('click',e=>{
   if(!isOpen||bookTarget===0||performance.now()-openAt<300)return;
