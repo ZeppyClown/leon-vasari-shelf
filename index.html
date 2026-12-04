@@ -145,6 +145,8 @@ a{color:var(--ink);text-decoration:none}
 .pm>.pbtns{display:flex;gap:.6em;flex-wrap:wrap;margin-top:.4em}
 .pg .box{height:2.6em;padding:0 1.1em}
 .watch{border-color:var(--cobalt);color:var(--cobalt)}
+.pg .box:focus{outline:none}
+.pg .box:focus-visible{outline:2px solid var(--cobalt);outline-offset:-5px}
 
 @media (max-width:767px){
   :root{--H:min(60vw,40svh)}
@@ -409,7 +411,7 @@ function openBook(){
   bookTape=tp;isOpen=true;openAt=performance.now();bookTarget=1;
   tp.el.append(cvin,pg);tp.el.style.willChange='auto';shelf.style.zIndex=36;
   plines.forEach((el,i)=>el.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],
-    {duration:reduced?1:800,delay:reduced?0:BOOK_MS*.62+i*70,easing:EASE,fill:'both'}));
+    {duration:reduced?1:800,delay:reduced?0:BOOK_MS*.62+i*70,easing:EASE,fill:'both'}).onfinish=e=>e.target.cancel());
   $('.pclose').focus({preventScroll:true});
 }
 function closeBook(){if(isOpen)bookTarget=0;}
@@ -452,7 +454,7 @@ function frame(now){
     if(bookP===0&&bookTarget===0&&bookTape)finishClose();
   }
   const ba=eio(clamp01(bookP/.45)), bh=eio(clamp01((bookP-.25)/.75));
-  const narrow=VW<768, bs=narrow?0:d/2, bm=narrow?Math.min(2.1,.78*VH/H,.92*VW/d):Math.min(1.55,.78*VH/H,.92*VW/(2*d)), zOpen=2200*(1-1/bm);
+  const narrow=VW<768, bs=narrow?0:d/2, bm=narrow?Math.min(2.1,.78*VH/H,.92*VW/d):Math.min((VH-196)/H,(VW-64)/(2*d)), zOpen=2200*(1-1/bm);
   const le=reduced?1:1-Math.exp(-12*dt), lim=VW/2+1.5*d+(bookTape?d:0);
   for(const t of tapes){
     const r=rel(t.v), isB=t===bookTape;
