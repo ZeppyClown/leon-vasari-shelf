@@ -41,7 +41,7 @@ a{color:var(--ink);text-decoration:none}
 .tabs button.on{color:#fff}
 
 /* shelf */
-.shelf{position:fixed;inset:0;perspective:2200px;perspective-origin:50% 50%;touch-action:pan-y;z-index:10}
+.shelf{position:fixed;inset:0;perspective:2200px;perspective-origin:50% 50%;touch-action:none;z-index:10}
 .stage{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .row{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
 .tape{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
@@ -63,8 +63,7 @@ a{color:var(--ink);text-decoration:none}
 
 /* hand-made art for books without sheet artwork */
 .art{position:absolute;inset:0;overflow:hidden;border-radius:2px;color:var(--ink);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .18 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(130% 95% at 50% 42%,transparent 55%,rgba(70,46,22,.28)),linear-gradient(#E9DFCA,#E1D5BD);
-  background-size:160px 160px,100% 100%,100% 100%;box-shadow:inset 0 0 0 1px rgba(60,40,20,.25)}
+  background:repeating-linear-gradient(97deg,rgba(90,64,34,.05) 0 1px,transparent 1px 5px),repeating-linear-gradient(3deg,rgba(90,64,34,.04) 0 1px,transparent 1px 7px),radial-gradient(130% 95% at 50% 42%,transparent 55%,rgba(70,46,22,.28)),linear-gradient(#E9DFCA,#E1D5BD);box-shadow:inset 0 0 0 1px rgba(60,40,20,.25)}
 .art svg{display:block}
 .art .badge{border:1.5px solid currentColor;padding:.2em .4em .12em;font-family:var(--serif);font-weight:400;letter-spacing:.02em;line-height:1}
 .art-sp{font-size:calc(var(--ws)*.1);display:flex;flex-direction:column;align-items:center;padding:1.3em 0 1.5em}
@@ -394,20 +393,24 @@ addEventListener('wheel',e=>{
 },{passive:false});
 
 /* drag */
-let down=false,x0=0,T0=0;
-shelf.addEventListener('pointerdown',e=>{if(isOpen)return;down=true;dragging=false;x0=e.clientX;T0=R.T;});
+let down=false,x0=0,y0=0,T0=0,vert=false;
+shelf.addEventListener('pointerdown',e=>{if(isOpen)return;down=true;dragging=false;vert=false;x0=e.clientX;y0=e.clientY;T0=R.T;});
 addEventListener('pointermove',e=>{
   mx=e.clientX;my=e.clientY;hoverEl=e.target;
   if(cx<-9000){cx=mx;cy=my;cur.style.visibility='visible';}
-  if(!down)return;const dx=e.clientX-x0;
-  if(!dragging&&Math.abs(dx)>5){dragging=true;}
+  if(!down)return;const dx=e.clientX-x0, dy=e.clientY-y0;
+  if(!dragging&&!vert){
+    if(Math.abs(dx)>6&&Math.abs(dx)>=Math.abs(dy))dragging=true;
+    else if(e.pointerType!=='mouse'&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))vert=true;
+  }
   if(dragging)R.T=T0-dx/(ws+gap);
 });
-addEventListener('pointerup',()=>{
+addEventListener('pointerup',e=>{
   if(!down)return;down=false;
   if(dragging){dragging=false;R.T=Math.round(R.T);suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}
+  else if(vert){vert=false;const dy=e.clientY-y0;if(Math.abs(dy)>40){goRow(R.idx+(dy<0?1:-1));suppressClick=true;setTimeout(()=>{suppressClick=false;},0);}}
 });
-addEventListener('pointercancel',()=>{if(down){down=false;dragging=false;R.T=Math.round(R.T);}});
+addEventListener('pointercancel',()=>{if(down){down=false;dragging=false;vert=false;R.T=Math.round(R.T);}});
 
 /* play ring */
 const play=$('.play');
