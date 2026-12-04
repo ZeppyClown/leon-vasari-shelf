@@ -375,8 +375,7 @@ function rebuildRow(row,films,centerFilm){
     const sp=document.createElement('div');sp.className='face sp';if(FILMS[i].art)sp.innerHTML=ART[FILMS[i].art].sp;else crop(sp,'spine-'+FILMS[i].id);
     const cv=document.createElement('div');cv.className='face cv';if(FILMS[i].art)cv.innerHTML=ART[FILMS[i].art].cv;else crop(cv,'cover-'+FILMS[i].id);
     tel.append(sp,cv);row.el.appendChild(tel);
-    const r=rel(row,v), oldIndex=oldFilms.indexOf(i), oldR=oldIndex-oldS;
-    const shift=oldN&&oldIndex>=0?oldR+Math.round((r-oldR)/oldN)*oldN-r:0;
+    const shift=0;
     const t={v,i,row,el:tel,sp,cv,shift,lift:0,hidden:false,sS:-1,cS:-1};row.tapes.push(t);
     tel.addEventListener('pointerenter',()=>{hover=t;});
     tel.addEventListener('pointerleave',()=>{if(hover===t)hover=null;});
@@ -386,6 +385,24 @@ function rebuildRow(row,films,centerFilm){
       if(row!==R){goRow(row.idx);row.T=Math.round(row.T+r);return;}
       if(Math.abs(r)<.5&&camSettled())openBook();else R.T=Math.round(R.T+r);
     });
+  }
+  // Order-preserving glide: match new tapes to old ones walking outward from the centre,
+  // skipping removed books and giving inserted ones a half-slot, so no two books ever cross.
+  if(oldN){
+    const oc=Math.round(oldS), fo=oldS-oc, oldAt=p=>oldFilms[mod(oc+p,oldN)], newAt=r=>films[mod(row.s+r,row.n)];
+    const inOld=new Set(oldFilms), f0=newAt(0);
+    let p0=0;if(inOld.has(f0)){for(let k=0;k<=oldN;k++){if(oldAt(k)===f0){p0=k;break;}if(oldAt(-k)===f0){p0=-k;break;}}}
+    const oldPos=new Map([[0,inOld.has(f0)?p0:0]]), insert=new Set(inOld.has(f0)?[]:[0]);
+    for(const dir of [1,-1]){
+      let ptr=inOld.has(f0)?p0:-dir, last=oldPos.get(0);
+      for(let k=1;k<=Math.ceil(row.half)+1;k++){
+        const f=newAt(dir*k);
+        if(!inOld.has(f)){oldPos.set(dir*k,last+dir*.5);insert.add(dir*k);continue;}
+        let g=0;do{ptr+=dir;}while(oldAt(ptr)!==f&&++g<=oldN);
+        oldPos.set(dir*k,ptr);last=ptr;
+      }
+    }
+    for(const t of row.tapes){const r=Math.round(rel(row,t.v)), op=oldPos.get(r);t.shift=op===undefined?0:op-fo-r;t.ins=insert.has(r);}
   }
 }
 const ROWS=['all','read','rec','reading'].map((key,idx)=>{
@@ -644,7 +661,7 @@ function frame(now){
       const o=ss(Math.max(0,1-Math.abs(r)))*focus, cvh=focus<.02;
       if(cvh!==t.cvh){t.cv.style.visibility=cvh?'hidden':'';t.cvh=cvh;}
       const k1=isB?1-ba:1;
-      const ry=-90*o+tiltY*o*k1, rx=tiltX*o*k1, rz=-4.5*o*k1, tz=isB?o*.2*H+(zOpen-o*.2*H)*ba:o*.2*H, ty=-o*.025*H*k1-t.lift*.045*H;
+      const ry=-90*o+tiltY*o*k1, rx=tiltX*o*k1, rz=-4.5*o*k1, tz=(isB?o*.2*H+(zOpen-o*.2*H)*ba:o*.2*H)-(t.ins?(1-layout)*d*1.1:0), ty=-o*.025*H*k1-t.lift*.045*H;
       if(isB){
         const A=180*bh, hg=`rotateY(90deg) translateZ(${(ws/2).toFixed(2)}px) translateX(${(-d/2).toFixed(2)}px) rotateY(${(-A).toFixed(3)}deg) translateX(${(d/2).toFixed(2)}px)`;
         if(hg!==t.hg){t.hg=hg;t.cv.style.transform=hg;cvin.style.transform=hg+' rotateY(180deg)';
