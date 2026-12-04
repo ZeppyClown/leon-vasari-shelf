@@ -162,16 +162,25 @@ a{color:var(--ink);text-decoration:none}
 .cvin .lbl{font-size:.72em}
 .cvin-kj{writing-mode:vertical-rl;font-family:"Noto Sans JP",serif;font-weight:500;font-size:2.9em;letter-spacing:.28em;color:var(--ink)}
 .cvin-logo{font-family:"Noto Serif SC",serif;font-weight:700;font-size:1.2em;letter-spacing:.04em}
+.pg{font-size:calc(var(--d)*.039);gap:.65em}
+.pg .pm{flex-shrink:0}
 .pg .lbl{font-size:.74em}
 .pm{overflow:hidden}
 .pm>*{display:block}
 .psub{color:var(--cobalt)}
 .ptitle{font-family:var(--serif);font-weight:400;font-size:2.7em;line-height:1;letter-spacing:-.025em;padding-bottom:.08em}
 .pmeta{color:var(--muted)}
-.psyn{font-family:var(--serif);font-weight:400;font-size:1.12em;line-height:1.45}
-.pcred{font-family:var(--serif),"Noto Sans JP";font-style:italic;font-size:.95em;color:var(--muted);line-height:1.4}
+.psyn{font-family:var(--serif);font-weight:400;font-size:1.12em;line-height:1.35}
+.pcred{font-family:var(--serif),"Noto Sans JP";font-style:italic;font-size:.9em;color:var(--muted);line-height:1.3}
 .pm>.pbtns{display:flex;gap:.6em;flex-wrap:wrap;margin-top:.4em}
 .pg .box{height:2.6em;padding:0 1.1em}
+.pm>.pmove{display:flex;flex-direction:column;align-items:flex-start;gap:.5em;margin-top:.25em}
+.move-options{display:flex;flex-wrap:wrap;gap:.5em}
+.pg .move-options .box{padding:0 .7em}
+.move-options .box:hover,.move-options .box:focus-visible{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.row-empty{position:absolute;width:260px;transform:translate(-50%,-50%);text-align:center;color:var(--muted);font-size:12px;letter-spacing:.04em;pointer-events:none}
+.flight-slot{visibility:hidden}
+.flying{pointer-events:none}
 .watch{border-color:var(--cobalt);color:var(--cobalt)}
 .pg .box:focus{outline:none}
 .pg .box:focus-visible{outline:2px solid var(--cobalt);outline-offset:-5px}
@@ -201,6 +210,11 @@ a{color:var(--ink);text-decoration:none}
   .pcred{font-size:.85em}
   .pg .box{display:block;height:auto;min-height:2.3em;padding:.45em .8em;font-size:.64em;white-space:normal;line-height:1.25;text-align:left;max-width:100%}
   .pm>.pbtns{flex-direction:column;align-items:flex-start;gap:.45em}
+  .pm>.pmove{gap:.4em;margin-top:.1em}
+  .pmove>.lbl{font-size:.64em}
+  .move-options{gap:.4em}
+  .pg .move-options .box{padding:.4em .65em;min-height:2.1em}
+  .pg{gap:.55em}
 }
 @media (prefers-reduced-motion:reduce){
   .tabs .ind,.tabs button,.cursor .ring,.cursor .dot,.cursor .cl{transition:none}
@@ -252,6 +266,7 @@ a{color:var(--ink);text-decoration:none}
     <div class="pm"><p class="psyn"></p></div>
     <div class="pm"><p class="pcred">Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span></p></div>
     <div class="pm"><div class="pbtns"><button class="box lbl watch">Watch the film / 映画を見る</button><button class="box lbl pclose">Close / 閉じる</button></div></div>
+    <div class="pm"><div class="pmove"><span class="lbl">Move to</span><div class="move-options" role="group" aria-label="Move to shelf"></div></div></div>
   </div>
 </div>
 
@@ -329,43 +344,70 @@ function measure(){
 measure();addEventListener('resize',()=>{measure();moveInd();});
 
 /* shelves */
-const ROWS=[['all',[0,1,2,3,4,5,6,7,8,9,10,11,12]],['read',[0,1,2,3,4]],['rec',[5,6,7,8]],['reading',[9,10,11,12]]].map(([key,films],idx)=>{
-  const n=films.length, copies=Math.max(3,Math.ceil((innerWidth<768?22:30)/n)), total=n*copies;
-  const el=document.createElement('div');el.className='row';el.dataset.row=key;
-  const pk=document.createElement('div');pk.className='pk';pk.innerHTML='<div class="pk-sh"></div><div class="pk-top"></div><div class="pk-front"></div>';$('.case').appendChild(pk);
-  stage.appendChild(el);
-  const start=n*Math.floor(copies/2)+(key==='all'?5:0);
-  const row={key,idx,films,n,total,half:total/2,el,pk,pkTop:pk.children[1],pkFront:pk.children[2],pkS:'',s:start,T:start,tapes:[],tf:'',hidden:false};
-  for(let v=0;v<total;v++){
-    const i=films[v%n], tel=document.createElement('div');tel.className='tape';
+const SHELF_NAMES={read:'Read',rec:'Recommended',reading:'Reading'};
+const STORAGE_KEY='lv-shelves-v1';
+const assignments=Object.fromEntries(FILMS.map(f=>[f.id,SEC(f)]));
+try{
+  const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))for(const f of FILMS){
+    if(Object.hasOwn(saved,f.id)&&Object.hasOwn(SHELF_NAMES,saved[f.id]))assignments[f.id]=saved[f.id];
+  }
+}catch{} // Private browsing and malformed saved data keep the default shelves usable.
+const filmsFor=key=>FILMS.map((f,i)=>i).filter(i=>key==='all'||assignments[FILMS[i].id]===key)
+  .sort((a,b)=>FILMS[a].y-FILMS[b].y||a-b);
+function rebuildRow(row,films,centerFilm){
+  const oldFilms=row.films, oldN=row.n, oldS=row.s;
+  const current=oldN?oldFilms[mod(Math.round(oldS),oldN)]:undefined;
+  const wanted=centerFilm??current;
+  row.films=films;row.n=films.length;
+  const copies=row.n?Math.max(3,Math.ceil((innerWidth<768?22:30)/row.n)):0;
+  row.total=row.n*copies;row.half=row.total/2;
+  const wantedIndex=films.indexOf(wanted);
+  const selected=wantedIndex>=0?wantedIndex:Math.min(mod(Math.round(oldS),oldN),Math.max(0,row.n-1));
+  row.s=row.T=row.n?row.n*Math.floor(copies/2)+selected:0;
+  row.el.replaceChildren();row.tapes=[];
+  row.layoutAt=performance.now();
+  if(!row.n){
+    const empty=document.createElement('div');empty.className='row-empty';empty.textContent='No books on this shelf yet';row.el.append(empty);return;
+  }
+  for(let v=0;v<row.total;v++){
+    const i=films[v%row.n], tel=document.createElement('div');tel.className='tape';tel.dataset.film=FILMS[i].id;
     const sp=document.createElement('div');sp.className='face sp';if(FILMS[i].art)sp.innerHTML=ART[FILMS[i].art].sp;else crop(sp,'spine-'+FILMS[i].id);
     const cv=document.createElement('div');cv.className='face cv';if(FILMS[i].art)cv.innerHTML=ART[FILMS[i].art].cv;else crop(cv,'cover-'+FILMS[i].id);
-    tel.append(sp,cv);el.appendChild(tel);
-    const t={v,i,row,el:tel,sp,cv,lift:0,hidden:false,sS:-1,cS:-1};row.tapes.push(t);
+    tel.append(sp,cv);row.el.appendChild(tel);
+    const r=rel(row,v), oldIndex=oldFilms.indexOf(i), oldR=oldIndex-oldS;
+    const shift=oldN&&oldIndex>=0?oldR+Math.round((r-oldR)/oldN)*oldN-r:0;
+    const t={v,i,row,el:tel,sp,cv,shift,lift:0,hidden:false,sS:-1,cS:-1};row.tapes.push(t);
     tel.addEventListener('pointerenter',()=>{hover=t;});
     tel.addEventListener('pointerleave',()=>{if(hover===t)hover=null;});
     tel.addEventListener('click',()=>{
-      if(suppressClick||isOpen)return;
+      if(suppressClick||isOpen||moving)return;
       const r=rel(row,v);
       if(row!==R){goRow(row.idx);row.T=Math.round(row.T+r);return;}
       if(Math.abs(r)<.5&&camSettled())openBook();else R.T=Math.round(R.T+r);
     });
   }
-  return row;
+}
+const ROWS=['all','read','rec','reading'].map((key,idx)=>{
+  const el=document.createElement('div');el.className='row';el.dataset.row=key;
+  const pk=document.createElement('div');pk.className='pk';pk.innerHTML='<div class="pk-sh"></div><div class="pk-top"></div><div class="pk-front"></div>';$('.case').appendChild(pk);
+  stage.appendChild(el);
+  return {key,idx,films:[],n:0,total:0,half:0,el,pk,pkTop:pk.children[1],pkFront:pk.children[2],pkS:'',s:0,T:0,tapes:[],tf:'',hidden:false};
 });
 
 /* state */
 let R=ROWS[0], camY=0, hover=null, active=-1, activeKey='', mx=-9999, my=-9999, cx=-9999, cy=-9999;
 let tiltX=0, tiltY=0, onCover=false, isOpen=false, hoverEl=null;
-let dragging=false, suppressClick=false;
-const rel=(row,v)=>{let r=((v-row.s)%row.total+row.total)%row.total;if(r>row.half)r-=row.total;return r;};
+let dragging=false, suppressClick=false, pendingMove=null, moving=null;
+const rel=(row,v)=>{if(!row.total)return 0;let r=((v-row.s)%row.total+row.total)%row.total;if(r>row.half)r-=row.total;return r;};
 const ss=x=>x*x*(3-2*x);
 const B=r=>Math.abs(r)<1?(r+Math.sin(Math.PI*r)/Math.PI)/2:(r<0?-.5:.5);
 const Fx=(r,focus)=>r*(ws+gap)+(d-ws+1.6*gap)*B(r)*focus;
-const mod=(a,n)=>((a%n)+n)%n;
+const mod=(a,n)=>n?((a%n)+n)%n:0;
 const camSettled=()=>Math.abs(camY-R.idx)*1.5*H<.5;
 let rowDir=0;
 function goRow(i){
+  if(moving)return;
   i=Math.max(0,Math.min(ROWS.length-1,i));if(i===R.idx)return;
   R.T=Math.round(R.T);rowDir=Math.sign(i-R.idx);R=ROWS[i];moveInd();
 }
@@ -386,7 +428,7 @@ function swapLine(mask,text,dir,instant){
   });
 }
 function setActive(i,dir,instant){
-  active=i;const f=FILMS[i];if(f===undefined)return;
+  active=i;const f=FILMS[i];if(f===undefined){cmT.replaceChildren();cmS.replaceChildren();cmY.replaceChildren();moveInd();return;}
   swapLine(cmT,f.t,dir,instant);swapLine(cmS,`${f.ro} / ${f.kj}`,dir,instant);swapLine(cmY,String(f.y),dir,instant);
   moveInd();
 }
@@ -399,16 +441,18 @@ function moveInd(){
     if(on){ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`;}});
 }
 tabs.forEach(b=>b.addEventListener('click',()=>{
-  if(isOpen)return;
+  if(isOpen||moving)return;
   const i=ROWS.findIndex(r=>r.key===b.dataset.dec);
   if(i!==R.idx){goRow(i);return;}
+  if(!R.n)return;
   const base=Math.round(R.T);let delta=mod(-base,R.n);if(delta>R.n/2)delta-=R.n;R.T=base+delta;
 }));
 
 /* arrows / keys */
-$('.prev').addEventListener('click',()=>{if(!isOpen)R.T=Math.round(R.T)-1;});
-$('.next').addEventListener('click',()=>{if(!isOpen)R.T=Math.round(R.T)+1;});
+$('.prev').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)-1;});
+$('.next').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)+1;});
 addEventListener('keydown',e=>{
+  if(moving)return;
   if(e.key==='Escape'&&isOpen){closeBook();return;}
   if(isOpen){
     if(e.key==='Tab'){
@@ -419,6 +463,7 @@ addEventListener('keydown',e=>{
     }
     return;
   }
+  if(!R.n&&['ArrowLeft','ArrowRight','Enter'].includes(e.key))return;
   if(e.key==='ArrowLeft'){R.T=Math.round(R.T)-1;e.preventDefault();}
   else if(e.key==='ArrowRight'){R.T=Math.round(R.T)+1;e.preventDefault();}
   else if(e.key==='ArrowUp'){goRow(R.idx-1);e.preventDefault();}
@@ -429,7 +474,7 @@ addEventListener('keydown',e=>{
 /* wheel */
 let wheelTO=0;
 addEventListener('wheel',e=>{
-  if(isOpen)return;e.preventDefault();
+  if(isOpen||moving||!R.n)return;e.preventDefault();
   const dl=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   R.T+=dl/(ws+gap)*.5;
   clearTimeout(wheelTO);wheelTO=setTimeout(()=>{R.T=Math.round(R.T);},160);
@@ -437,7 +482,7 @@ addEventListener('wheel',e=>{
 
 /* drag */
 let down=false,x0=0,y0=0,T0=0,vert=false;
-shelf.addEventListener('pointerdown',e=>{if(isOpen)return;down=true;dragging=false;vert=false;x0=e.clientX;y0=e.clientY;T0=R.T;});
+shelf.addEventListener('pointerdown',e=>{if(isOpen||moving)return;down=true;dragging=false;vert=false;x0=e.clientX;y0=e.clientY;T0=R.T;});
 addEventListener('pointermove',e=>{
   mx=e.clientX;my=e.clientY;hoverEl=e.target;
   if(cx<-9000){cx=mx;cy=my;cur.style.visibility='visible';}
@@ -446,7 +491,7 @@ addEventListener('pointermove',e=>{
     if(Math.abs(dx)>6&&Math.abs(dx)>=Math.abs(dy))dragging=true;
     else if(e.pointerType!=='mouse'&&Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))vert=true;
   }
-  if(dragging)R.T=T0-dx/(ws+gap);
+  if(dragging&&R.n)R.T=T0-dx/(ws+gap);
 });
 addEventListener('pointerup',e=>{
   if(!down)return;down=false;
@@ -472,9 +517,18 @@ const clamp01=x=>x<0?0:x>1?1:x;
 const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 function activeTape(){let best=null,bd=1e9;for(const t of R.tapes){const a=Math.abs(rel(R,t.v));if(a<bd){bd=a;best=t;}}return best;}
 function openBook(){
-  if(isOpen||!camSettled())return;
+  if(isOpen||moving||!R.n||!camSettled())return;
   R.T=Math.round(R.s);
   const tp=activeTape(), f=FILMS[tp.i];layoutPages();
+  const options=$('.move-options');options.replaceChildren();
+  for(const [key,label] of Object.entries(SHELF_NAMES))if(key!==assignments[f.id]){
+    const button=document.createElement('button');button.className='box lbl';button.textContent=label;button.dataset.move=key;
+    button.addEventListener('click',e=>{
+      e.stopPropagation();if(pendingMove||bookTarget===0)return;
+      pendingMove={i:tp.i,from:assignments[f.id],to:key,source:tp};
+      options.querySelectorAll('button').forEach(b=>b.disabled=true);closeBook();
+    });options.append(button);
+  }
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||f.m+' min'}`;
@@ -497,6 +551,7 @@ function finishClose(){
   parts.append(cvin,pg);shelf.style.zIndex='';shelf.classList.remove('book-open');
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   document.activeElement&&document.activeElement.blur();
+  if(pendingMove)beginMove();
 }
 $('.watch').addEventListener('click',e=>{e.stopPropagation();if(bookFilm&&bookFilm.url)window.open(bookFilm.url,'_blank','noopener');});
 $('.pclose').addEventListener('click',e=>{e.stopPropagation();closeBook();});
@@ -505,17 +560,48 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('.pg,.cvin'))closeBook();
 });
 
+/* A transfer shares the shelf's 3D space and camera; row gaps use the same clock. */
+function beginMove(){
+  const job=pendingMove;pendingMove=null;
+  const source=job.source, from=ROWS.find(r=>r.key===job.from), target=ROWS.find(r=>r.key===job.to);
+  const clone=source.el.cloneNode(true);clone.className='tape flying';clone.removeAttribute('data-film');
+  clone.querySelector('.cv').style.visibility='';stage.append(clone);
+  const r=rel(source.row,source.v), focus=ss(clamp01(1-Math.abs(source.row.idx-camY)*1.6));
+  const o=ss(Math.max(0,1-Math.abs(r)))*focus;
+  moving={...job,target,clone,at:performance.now(),camera:camY,
+    x:Fx(r,focus)/H,y:source.row.idx,z:o*.2,ry:-90*o+tiltY*o,rx:tiltX*o,rz:-4.5*o};
+  assignments[FILMS[job.i].id]=job.to;
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(assignments));}catch{}
+  rebuildRow(from,filmsFor(from.key));rebuildRow(target,filmsFor(target.key),job.i);
+  moving.targetTape=target.tapes.find(t=>Math.abs(rel(target,t.v))<.1);
+  moving.targetTape.el.classList.add('flight-slot');
+  if(source.row.key==='all')source.el.classList.add('flight-slot');
+  hover=null;down=false;dragging=false;clearTimeout(wheelTO);
+  R=target;moveInd();activeKey='';
+  shelf.setAttribute('aria-busy','true');shelf.style.zIndex=36;
+  if(reduced)finishMove();
+}
+function finishMove(){
+  const m=moving;m.clone.remove();m.source.el.classList.remove('flight-slot');m.targetTape.el.classList.remove('flight-slot');
+  camY=R.idx;moving=null;shelf.removeAttribute('aria-busy');if(!isOpen)shelf.style.zIndex='';
+}
+
 /* loop */
+ROWS.forEach(row=>rebuildRow(row,filmsFor(row.key)));
+R.s=R.T+=5;
+
 setActive(R.films[mod(Math.round(R.s),R.n)],1,true);activeKey=R.idx+':'+Math.round(R.s);
 let last=performance.now(), playT='', playV=null;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  camY+=(R.idx-camY)*(reduced?1:1-Math.exp(-4.2*dt));if(Math.abs(R.idx-camY)<1e-4)camY=R.idx;
+  let flight=moving?clamp01((now-moving.at)/1800):1;
+  if(moving)camY=moving.camera+(R.idx-moving.camera)*eio(flight);
+  else camY+=(R.idx-camY)*(reduced?1:1-Math.exp(-4.2*dt));if(Math.abs(R.idx-camY)<1e-4)camY=R.idx;
   for(const row of ROWS){
     const k=(row===R&&dragging)?18:5.2;
     row.s+=(row.T-row.s)*(reduced?1:1-Math.exp(-k*dt));
     if(Math.abs(row.T-row.s)<1e-4)row.s=row.T;
-    if(Math.abs(row.s)>4*row.total){const sh=Math.round(row.s/row.total)*row.total;row.s-=sh;row.T-=sh;}
+    if(row.total&&Math.abs(row.s)>4*row.total){const sh=Math.round(row.s/row.total)*row.total;row.s-=sh;row.T-=sh;}
   }
   const fi=R.films[mod(Math.round(R.s),R.n)], key=R.idx+':'+fi;
   if(key!==activeKey){
@@ -524,7 +610,7 @@ function frame(now){
   }
 
   const ccy=VH/2, settled=Math.abs(R.T-R.s)<.3&&Math.abs(camY-R.idx)<.15, gapY=1.5*H;
-  onCover=!isOpen&&settled&&Math.abs(mx-VW/2)<.55*d&&Math.abs(my-ccy)<.55*H;
+  onCover=!isOpen&&!moving&&R.n>0&&settled&&Math.abs(mx-VW/2)<.55*d&&Math.abs(my-ccy)<.55*H;
   let tY,tX;
   if(onCover){tY=(mx-VW/2)/(.55*d)*9;tX=-(my-ccy)/(H/2)*6;}
   else{tY=mx<-9000?0:(mx-VW/2)/VW*5;tX=0;}
@@ -533,7 +619,7 @@ function frame(now){
   if(bookP!==bookTarget){
     const st=reduced?1:dt*1000/BOOK_MS;
     bookP=bookTarget>bookP?Math.min(1,bookP+st):Math.max(0,bookP-st);
-    if(bookP===0&&bookTarget===0&&bookTape)finishClose();
+    if(bookP===0&&bookTarget===0&&bookTape){finishClose();flight=0;}
   }
   const ba=eio(clamp01(bookP/.45)), bh=eio(clamp01((bookP-.25)/.75));
   const narrow=VW<768, bs=d/2, bm=Math.min((VH-196)/H,(VW-(narrow?16:64))/(2*d)), zOpen=2200*(1-1/bm);
@@ -547,10 +633,11 @@ function frame(now){
      if(pks!==row.pkS){row.pkS=pks;row.pk.style.transform=`translate3d(0,${top.toFixed(1)}px,0)`;row.pkTop.style.height=th.toFixed(1)+'px';row.pkFront.style.height=fh.toFixed(1)+'px';}}
     const rtf=`translate3d(0,${(off*gapY).toFixed(2)}px,0)`;if(rtf!==row.tf){row.el.style.transform=rtf;row.tf=rtf;}
     const focus=ss(clamp01(1-Math.abs(off)*1.6)), isR=row===R;
+    const layout=reduced?1:ss(clamp01((now-row.layoutAt)/1100));
     for(const t of row.tapes){
-      const r=rel(row,t.v), isB=t===bookTape;
+      const r=rel(row,t.v)+t.shift*(1-layout), isB=t===bookTape;
       let x=Fx(r,focus);if(bookTape&&isR)x+=isB?ba*bs:Math.sign(r)*ba*bs;
-      const lt=(!isOpen&&hover===t&&(!isR||Math.abs(r)>.5))?1:0;
+      const lt=(!isOpen&&!moving&&hover===t&&(!isR||Math.abs(r)>.5))?1:0;
       t.lift+=(lt-t.lift)*le;if(Math.abs(lt-t.lift)<1e-3)t.lift=lt;
       if(Math.abs(x)>lim){if(!t.hidden){t.el.style.display='none';t.hidden=true;}continue;}
       if(t.hidden){t.el.style.display='';t.hidden=false;}
@@ -572,7 +659,15 @@ function frame(now){
     }
   }
 
-  const ps=isOpen?0:ss(Math.max(0,1-Math.max(Math.abs(R.T-R.s),Math.abs(camY-R.idx))*3));
+  if(moving){
+    const m=moving, p=eio(flight), arc=Math.sin(Math.PI*p), endY=m.target.idx;
+    const x=m.x*H*(1-p)+arc*d*.7;
+    const y=((m.y+(endY-m.y)*p)-camY)*gapY-H*.025-arc*H*.4;
+    const z=H*(m.z+(.2-m.z)*p)+arc*H*.65;
+    m.clone.style.transform=`translate3d(${x}px,${y}px,${z}px) rotateZ(${m.rz+(-4.5-m.rz)*p-arc*8}deg) rotateX(${m.rx+(tiltX-m.rx)*p}deg) rotateY(${m.ry+(-90+tiltY-m.ry)*p+arc*24}deg)`;
+    if(flight===1)finishMove();
+  }
+  const ps=isOpen||moving||!R.n?0:ss(Math.max(0,1-Math.max(Math.abs(R.T-R.s),Math.abs(camY-R.idx))*3));
   const pt=`translate3d(${VW/2-.5*d-6}px,${VH/2+.36*H}px,0) scale(${ps.toFixed(4)})`;
   if(pt!==playT){play.style.transform=pt;playT=pt;}
   const pv=ps<.001?'hidden':'';if(pv!==playV){play.style.visibility=pv;playV=pv;}
