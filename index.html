@@ -171,13 +171,12 @@ a{color:var(--ink);text-decoration:none}
   <span class="lbl career">Career 1958年〜1989年</span>
 </header>
 
-<nav class="tabs" aria-label="Decades">
+<nav class="tabs" aria-label="Sections">
   <span class="ind"></span>
   <button class="lbl" data-dec="all">All / すべて</button>
-  <button class="lbl" data-dec="1950">1950s</button>
-  <button class="lbl" data-dec="1960">1960s</button>
-  <button class="lbl" data-dec="1970">1970s</button>
-  <button class="lbl" data-dec="1980">1980s</button>
+  <button class="lbl" data-dec="read">Read</button>
+  <button class="lbl" data-dec="rec">Recommended</button>
+  <button class="lbl" data-dec="reading">Reading</button>
 </nav>
 
 <section class="shelf" aria-label="Filmography shelf"><div class="stage"></div></section>
@@ -250,6 +249,7 @@ const FILMS=[
  F_('war','A Quiet War','SHIZUKANA SENSO','静かな戦争',1985,'Comedy',103,'Two neighbours fight a silent war over a garden wall for thirty years, and neither will say how it began.'),
  F_('door','Red Door','AKAI TOBIRA','赤い扉',1989,'Thriller',114,'A projectionist follows a reel of unknown film through the corridors of a cinema on its final night.')
 ];
+const SEC=f=>f.y<1970?'read':f.y<1980?'rec':'reading';
 const N=12, COPIES=3, TOTAL=N*COPIES, HALF=TOTAL/2;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.2,.8,.2,1)';
@@ -327,13 +327,13 @@ function setActive(i,dir,instant){
 const tabs=$$('.tabs button'), ind=$('.tabs .ind');
 document.fonts.ready.then(moveInd);
 function moveInd(){
-  if(active<0)return;const dec=String(Math.floor(FILMS[active].y/10)*10);
+  if(active<0)return;const dec=SEC(FILMS[active]);
   tabs.forEach(b=>{const on=b.dataset.dec===dec;b.classList.toggle('on',on);
     if(on){ind.style.width=b.offsetWidth+'px';ind.style.transform=`translateX(${b.offsetLeft}px)`;}});
 }
 tabs.forEach(b=>b.addEventListener('click',()=>{
   if(isOpen)return;
-  const target=b.dataset.dec==='all'?0:FILMS.findIndex(f=>f.y>=+b.dataset.dec);
+  const target=b.dataset.dec==='all'?0:FILMS.findIndex(f=>SEC(f)===b.dataset.dec);
   const base=Math.round(T), cur=mod(base,N);
   let delta=mod(target-cur,N);if(delta>N/2)delta-=N;
   T=base+delta;
