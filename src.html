@@ -56,6 +56,8 @@ a{color:var(--ink);text-decoration:none}
   position: absolute; left: 0; top: 0; width: 0; height: 0;
   transform-style: preserve-3d;
 }
+.row-back, .plank { pointer-events: none; }
+.shelf.book-open .face { pointer-events: none; }
 .row-back, .pl-top, .pl-front, .pl-under {
   position: absolute; left: -80vw; width: 160vw;
   box-sizing: border-box;
@@ -149,7 +151,7 @@ a{color:var(--ink);text-decoration:none}
 
 @media (max-width:767px){
   :root{--H:min(60vw,40svh)}
-  .top{height:64px;padding:0 16px}
+  .top{height:64px;padding:0 16px;background:#E3DED4}
   .logo .cn{font-size:17px}.logo .en{font-size:7.5px}
   .lbl{font-size:9px}
   .top .career{display:none}
@@ -157,7 +159,10 @@ a{color:var(--ink);text-decoration:none}
   .tabs button{padding:0 7px}
   .ctitle{font-size:24px}
   .arrow.prev{left:6px}.arrow.next{right:6px}
-  .foot{left:16px;right:16px;bottom:18px}
+  .foot{left:0;right:0;bottom:0;padding:8px 16px 18px;background:#E3DED4}
+}
+@media (prefers-reduced-motion:reduce){
+  .tabs .ind,.tabs button,.cursor .ring,.cursor .dot,.cursor .cl{transition:none}
 }
 </style>
 </head>
@@ -307,9 +312,9 @@ let dragging=false, suppressClick=false;
 const rel=(row,v)=>{let r=((v-row.s)%row.total+row.total)%row.total;if(r>row.half)r-=row.total;return r;};
 const ss=x=>x*x*(3-2*x);
 const B=r=>Math.abs(r)<1?(r+Math.sin(Math.PI*r)/Math.PI)/2:(r<0?-.5:.5);
-const Fx=r=>r*(ws+gap)+(d-ws+1.6*gap)*B(r);
+const Fx=(r,focus)=>r*(ws+gap)+(d-ws+1.6*gap)*B(r)*focus;
 const mod=(a,n)=>((a%n)+n)%n;
-const camSettled=()=>Math.abs(camY-R.idx)<.05;
+const camSettled=()=>Math.abs(camY-R.idx)*1.5*H<.5;
 let rowDir=0;
 function goRow(i){
   i=Math.max(0,Math.min(ROWS.length-1,i));if(i===R.idx)return;
@@ -413,7 +418,7 @@ const clamp01=x=>x<0?0:x>1?1:x;
 const eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 function activeTape(){let best=null,bd=1e9;for(const t of R.tapes){const a=Math.abs(rel(R,t.v));if(a<bd){bd=a;best=t;}}return best;}
 function openBook(){
-  if(isOpen)return;
+  if(isOpen||!camSettled())return;
   R.T=Math.round(R.s);
   const tp=activeTape(), f=FILMS[tp.i];
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
@@ -423,7 +428,7 @@ function openBook(){
   $('.cvin-kj').textContent=f.kj;
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   bookTape=tp;isOpen=true;openAt=performance.now();bookTarget=1;
-  tp.el.append(cvin,pg);tp.el.style.willChange='auto';shelf.style.zIndex=36;
+  tp.el.append(cvin,pg);tp.el.style.willChange='auto';shelf.style.zIndex=36;shelf.classList.add('book-open');
   plines.forEach((el,i)=>el.animate([{transform:'translateY(110%)'},{transform:'translateY(0)'}],
     {duration:reduced?1:800,delay:reduced?0:BOOK_MS*.62+i*70,easing:EASE,fill:'both'}).onfinish=e=>e.target.cancel());
   $('.pclose').focus({preventScroll:true});
@@ -432,7 +437,7 @@ function closeBook(){if(isOpen)bookTarget=0;}
 function finishClose(){
   const tp=bookTape;bookTape=null;isOpen=false;
   tp.cv.style.transform='';tp.cv.style.removeProperty('--shade');tp.cS=-1;tp.el.style.willChange='';
-  parts.append(cvin,pg);shelf.style.zIndex='';
+  parts.append(cvin,pg);shelf.style.zIndex='';shelf.classList.remove('book-open');
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   document.activeElement&&document.activeElement.blur();
 }
@@ -483,7 +488,7 @@ function frame(now){
     const focus=ss(clamp01(1-Math.abs(off)*1.6)), isR=row===R;
     for(const t of row.tapes){
       const r=rel(row,t.v), isB=t===bookTape;
-      let x=Fx(r);if(bookTape&&isR)x+=isB?ba*bs:Math.sign(r)*ba*bs;
+      let x=Fx(r,focus);if(bookTape&&isR)x+=isB?ba*bs:Math.sign(r)*ba*bs;
       const lt=(!isOpen&&hover===t&&(!isR||Math.abs(r)>.5))?1:0;
       t.lift+=(lt-t.lift)*le;if(Math.abs(lt-t.lift)<1e-3)t.lift=lt;
       if(Math.abs(x)>lim){if(!t.hidden){t.el.style.visibility='hidden';t.hidden=true;}continue;}
