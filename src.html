@@ -23,7 +23,7 @@ a{color:var(--ink);text-decoration:none}
 .lbl{font-family:var(--sans);font-weight:600;font-size:10.5px;line-height:1;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap}
 .box{display:inline-flex;align-items:center;height:21px;padding:0 8px;border:1px solid var(--rule)}
 
-.grain{position:fixed;inset:0;z-index:40;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+.grain{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:.55;will-change:transform;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:220px 220px}
 
 /* top bar */
@@ -71,7 +71,7 @@ a{color:var(--ink);text-decoration:none}
 .foot{position:fixed;left:32px;right:32px;bottom:26px;display:flex;justify-content:space-between;z-index:30}
 
 /* cursor */
-.cursor{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:100;pointer-events:none;display:none;visibility:hidden}
+.cursor{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:100;pointer-events:none;display:none;visibility:hidden;will-change:transform}
 @media (pointer:fine){.cursor{display:block}}
 .cursor .ring{position:absolute;inset:0;border:1.5px solid var(--ink);border-radius:50%;background:transparent;transition:transform .5s var(--ease),background-color .4s var(--ease),border-color .4s var(--ease)}
 .cursor .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);transition:transform .4s var(--ease)}
@@ -433,7 +433,7 @@ $('.dclose').addEventListener('click',closeDetail);
 
 /* loop */
 setActive(mod(Math.round(s),N),1,true);
-let last=performance.now();
+let last=performance.now(), playT='', playV=null;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const k=dragging?18:5.2;
@@ -460,19 +460,21 @@ function frame(now){
     if(t.hidden){t.el.style.visibility='';t.hidden=false;}
     const o=ss(Math.max(0,1-Math.abs(r)));
     const ry=-90*o+tiltY*o, rx=tiltX*o, rz=-4.5*o, tz=o*.2*H, ty=-o*.025*H-t.lift*.045*H;
-    t.el.style.transform=`translate3d(${x}px,${ty}px,${tz}px) rotateZ(${rz}deg) rotateX(${rx}deg) rotateY(${ry}deg)`;
-    t.el.style.zIndex=Math.round(100-Math.abs(r)*4);
+    const tf=`translate3d(${x.toFixed(2)}px,${ty.toFixed(2)}px,${tz.toFixed(2)}px) rotateZ(${rz.toFixed(3)}deg) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+    if(tf!==t.tf){t.el.style.transform=tf;t.tf=tf;}
+    const zi=Math.round(100-Math.abs(r)*4);if(zi!==t.zi){t.el.style.zIndex=zi;t.zi=zi;}
     const sS=Math.round(o*.55*1000)/1000, cS=Math.round((1-o)*.5*1000)/1000;
     if(sS!==t.sS){t.sp.style.setProperty('--shade',sS);t.sS=sS;}
     if(cS!==t.cS){t.cv.style.setProperty('--shade',cS);t.cS=cS;}
   }
 
   const ps=isOpen?0:ss(Math.max(0,1-Math.abs(T-s)*3));
-  play.style.transform=`translate3d(${VW/2-.5*d-6}px,${VH/2+.36*H}px,0) scale(${ps})`;
-  play.style.visibility=ps<.001?'hidden':'';
+  const pt=`translate3d(${VW/2-.5*d-6}px,${VH/2+.36*H}px,0) scale(${ps.toFixed(4)})`;
+  if(pt!==playT){play.style.transform=pt;playT=pt;}
+  const pv=ps<.001?'hidden':'';if(pv!==playV){play.style.visibility=pv;playV=pv;}
 
   if(mx>-9000){
-    const ce=1-Math.exp(-16*dt);cx+=(mx-cx)*ce;cy+=(my-cy)*ce;
+    const ce=1-Math.exp(-30*dt);cx+=(mx-cx)*ce;cy+=(my-cy)*ce;
     cur.style.transform=`translate3d(${cx}px,${cy}px,0)`;
     let st='';
     const tEl=hoverEl&&hoverEl.closest?hoverEl:null;
