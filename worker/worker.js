@@ -207,8 +207,33 @@ export default {
       }
       const del = pathname.match(/^\/books\/([\w-]{1,64})$/);
       if (req.method === 'DELETE' && del) {
-        if (!s.books.some(b => b.id === del[1])) return json({ error: 'That book is already gone' }, 404);
-        s.books = s.books.filter(b => b.id !== del[1]); delete s.assign[del[1]];
+        const id = del[1];
+        if (id.startsWith('g-')) {
+          if (!s.books.some(b => b.id === id)) return json({ error: 'That book is already gone' }, 404);
+          s.books = s.books.filter(b => b.id !== id); delete s.assign[id];
+        } else {                                   // built-in books can't be deleted, only hidden (restorable)
+          s.hidden = s.hidden || [];
+          if (s.hidden.includes(id)) return json({ error: 'That book is already gone' }, 404);
+          if (s.hidden.length >= 100) return json({ error: 'Too many removed books' }, 400);
+          s.hidden.push(id);
+        }
+        if (s.notes) delete s.notes[id];
+        return json(await saveState(env, s));
+      }
+      if (req.method === 'POST' && pathname === '/restore') {
+        s.hidden = []; return json(await saveState(env, s));
+      }
+      if (req.method === 'PUT' && pathname === '/notes') {
+        const id = str(body.id, 64);
+        if (!/^[\w-]{1,64}$/.test(id)) return json({ error: 'Bad book' }, 400);
+        s.notes = s.notes || {};
+        if (!body.note) delete s.notes[id];
+        else {
+          if (Object.keys(s.notes).length >= 400 && !s.notes[id]) return json({ error: 'Too many reviews' }, 400);
+          const n = body.note, r = Number.isInteger(n.r) && n.r >= 0 && n.r <= 5 ? n.r : 0;
+          const long = (v, max) => String(v ?? '').replace(/\u0000/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
+          s.notes[id] = { r, d: /^\d{4}-\d{2}-\d{2}$/.test(n.d) ? n.d : '', take: str(n.take, 160), thoughts: long(n.thoughts, 3000), quote: long(n.quote, 500), at: Date.now() };
+        }
         return json(await saveState(env, s));
       }
       return json({ error: 'Not found' }, 404);

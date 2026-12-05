@@ -177,6 +177,23 @@ a{color:var(--ink);text-decoration:none}
 .psub{white-space:normal;line-height:1.35}
 .ptitle,.pg .psyn,.pcred{overflow-wrap:anywhere}
 .cvin>.lbl{white-space:normal;text-align:center;overflow-wrap:anywhere;max-width:100%}
+/* review summary inside the book */
+.prev{display:flex;flex-direction:column;gap:.35em;border-top:1px solid rgba(20,20,20,.25);padding-top:.6em}
+.prev[hidden]{display:none}
+.prev .stars{color:var(--cobalt);letter-spacing:.12em;font-size:1.1em;line-height:1}
+.prev .take{font-family:var(--serif);font-style:italic;font-size:1.05em;line-height:1.3}
+/* loading bar */
+.aload{position:relative;height:3px;overflow:hidden;background:rgba(31,63,176,.15)}
+.aload[hidden]{display:none}
+.aload i{position:absolute;inset:0;width:40%;background:var(--cobalt);transform:translateX(-100%)}
+/* review sheet */
+.revf textarea{font:400 16px/1.4 var(--serif);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:9px 11px;width:100%;resize:vertical;user-select:text;-webkit-user-select:text}
+.revf textarea:focus{outline:2px solid var(--cobalt);outline-offset:-2px}
+.rstars{display:flex;gap:4px}
+.rstars button{width:40px;height:40px;font-size:26px;line-height:1;color:var(--cobalt)}
+.rstars button[aria-checked=false]{color:rgba(20,20,20,.25)}
+.rprompt{font:400 12.5px/1.35 var(--sans);color:var(--muted);margin-top:-4px}
+.restore[hidden],.rdel[hidden]{display:none}
 /* add-book panel + toast */
 .addf .box{height:auto;min-height:40px;padding:0 14px}
 @media (max-width:767px){
@@ -267,8 +284,9 @@ body.modal .cursor{visibility:hidden!important}
     <div class="pm"><span class="lbl pmeta"></span></div>
     <div class="pm"><p class="psyn"></p></div>
     <div class="pm"><p class="pcred">Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span></p></div>
-    <div class="pm"><div class="pbtns"><button class="box lbl watch">Watch the film / 映画を見る</button><button class="box lbl pclose">Close / 閉じる</button></div></div>
+    <div class="pm"><div class="pbtns"><button class="box lbl watch">Watch the film / 映画を見る</button><button class="box lbl wrev">Review / 感想</button><button class="box lbl pclose">Close / 閉じる</button></div></div>
     <div class="pm"><div class="pmove"><span class="lbl">Move to</span><div class="move-options" role="group" aria-label="Move to shelf"></div></div></div>
+    <div class="pm"><div class="prev" hidden><span class="stars"></span><span class="lbl rdate"></span><span class="take"></span></div></div>
   </div>
 </div>
 
@@ -282,9 +300,31 @@ body.modal .cursor{visibility:hidden!important}
     <div class="ashelf" role="radiogroup" aria-labelledby="ashl"></div>
     <button type="button" class="box lbl apk" hidden></button>
     <div class="apw"><label class="lbl" for="apwi">Shelf password (once per device)</label><input id="apwi" type="password" autocomplete="current-password" style="margin-top:6px"></div>
+    <div class="aload" hidden><i></i></div>
     <p class="amsg" aria-live="polite"></p>
     <p class="aquota lbl" style="color:var(--muted)"></p>
     <div class="abtns"><button type="submit" class="box lbl watch asub">Add with Gemini</button><button type="button" class="box lbl acancel">Cancel / 閉じる</button></div>
+    <button type="button" class="box lbl restore" hidden></button>
+  </form>
+</div>
+<div class="addp revp" role="dialog" aria-modal="true" aria-labelledby="revh" hidden>
+  <form class="addf revf" novalidate>
+    <h2 id="revh">Your review</h2>
+    <span class="lbl rbook" style="color:var(--muted)"></span>
+    <span class="lbl" id="rstl" style="margin-top:6px">Rating</span>
+    <div class="rstars" role="radiogroup" aria-labelledby="rstl"></div>
+    <label class="lbl" for="rd">Finished on</label>
+    <input id="rd" type="date">
+    <label class="lbl" for="rt">One-line takeaway</label>
+    <p class="rprompt">If you remember one thing from this book in five years, what is it?</p>
+    <input id="rt" maxlength="160" autocomplete="off">
+    <label class="lbl" for="rth">What stayed with you</label>
+    <p class="rprompt">How did it make you feel or think differently? What will you do because of it? Who would you give it to?</p>
+    <textarea id="rth" rows="5" maxlength="3000"></textarea>
+    <label class="lbl" for="rq">Favourite quote or passage</label>
+    <textarea id="rq" rows="2" maxlength="500"></textarea>
+    <p class="amsg rmsg" aria-live="polite"></p>
+    <div class="abtns"><button type="submit" class="box lbl watch rsave">Save review</button><button type="button" class="box lbl rcancel">Cancel / 閉じる</button><button type="button" class="box lbl rdel" hidden>Delete review</button></div>
   </form>
 </div>
 <div class="toast" role="status"></div>
@@ -361,6 +401,10 @@ function addFilm(b){
   ART[b.id]=genArt(b);FILMS.push({...b,art:b.id});return FILMS.length-1;
 }
 try{for(const b of JSON.parse(localStorage.getItem(BOOKS_KEY))||[])addFilm(b);}catch{}
+const NOTES_KEY='lv-notes-v1', HIDDEN_KEY='lv-hidden-v1';
+let NOTES={}, hiddenN=0;
+try{NOTES=JSON.parse(localStorage.getItem(NOTES_KEY))||{};}catch{}
+try{const h=JSON.parse(localStorage.getItem(HIDDEN_KEY))||[];hiddenN=h.length;for(const f of FILMS)if(h.includes(f.id))f.gone=true;}catch{}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.2,.8,.2,1)';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
@@ -512,6 +556,14 @@ tabs.forEach(b=>b.addEventListener('click',()=>{
 $('.prev').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)-1;});
 $('.next').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)+1;});
 addEventListener('keydown',e=>{
+  if(revOpen){
+    if(e.key==='Escape')closeReview();
+    else if(e.key==='Tab'){
+      const c=[...revf.querySelectorAll('input,button,textarea')].filter(b=>b.offsetParent&&!b.disabled), first=c[0], last=c[c.length-1];
+      if(!revf.contains(document.activeElement)||(e.shiftKey?document.activeElement===first:document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}
+    }
+    return;
+  }
   if(panelOpen){
     if(e.key==='Escape')closePanel();
     else if(e.key==='Tab'){
@@ -578,7 +630,7 @@ function setCur(st){if(st===curState)return;if(curState)cur.classList.remove(cur
 
 /* book */
 const cvin=$('.cvin'), pg=$('.pg'), parts=$('#bookParts'), plines=$$('.pg .pm>*'), pms=$$('.pg .pm'), cvTxt=$('.cvin-txt');
-function layoutPages(){if(VW<768){cvTxt.append(pms[0],pms[1],pms[2],pms[4]);cvin.removeAttribute('aria-hidden');}else{pg.prepend(pms[0],pms[1],pms[2]);pms[3].after(pms[4]);cvin.setAttribute('aria-hidden','true');}}
+function layoutPages(){if(VW<768){cvTxt.append(pms[0],pms[1],pms[2],pms[4],pms[7]);cvin.removeAttribute('aria-hidden');}else{pg.prepend(pms[0],pms[1],pms[2]);pms[3].after(pms[4]);pms[4].after(pms[7]);cvin.setAttribute('aria-hidden','true');}}
 const BOOK_MS=1300;
 let bookFilm=null, bookTape=null, bookP=0, bookTarget=0, openAt=0;
 const clamp01=x=>x<0?0:x>1?1:x;
@@ -597,13 +649,17 @@ function openBook(){
       options.querySelectorAll('button').forEach(b=>b.disabled=true);closeBook();
     });options.append(button);
   }
-  if(f.id.startsWith('g-')&&API&&pw){
+  if(API){
     const button=document.createElement('button');button.className='box lbl';button.textContent='Remove';
-    button.addEventListener('click',e=>{e.stopPropagation();if(pendingMove||bookTarget===0||!confirm(`Remove “${f.t}” from every device?`))return;
+    button.addEventListener('click',e=>{e.stopPropagation();if(pendingMove||bookTarget===0)return;
+      if(!pw){toast('Unlock under “+ Add book” first to remove books.');return;}
+      const gen=f.id.startsWith('g-');
+      if(!confirm(gen?`Remove “${f.t}” from every device?`:`Remove “${f.t}” from your shelves on every device? You can bring it back under “+ Add book”.`))return;
       options.querySelectorAll('button').forEach(b=>b.disabled=true);closeBook();
-      api('DELETE','/books/'+encodeURIComponent(f.id)).then(applyServer,err=>toast('Not removed: '+err.message));});
+      api('DELETE','/books/'+encodeURIComponent(f.id)).then(s=>{applyServer(s);toast(`Removed “${f.t}”.`);},err=>toast('Not removed: '+err.message));});
     options.append(button);
   }
+  showReview(f);$('.wrev').style.display=API?'':'none';$('.wrev').textContent=NOTES[f.id]?'Edit review / 感想':'Write review / 感想';
   $('.watch').style.display=f.url?'':'none';
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
@@ -634,7 +690,7 @@ $('.watch').addEventListener('click',e=>{e.stopPropagation();if(bookFilm&&bookFi
 $('.pclose').addEventListener('click',e=>{e.stopPropagation();closeBook();});
 document.addEventListener('click',e=>{
   if(!isOpen||bookTarget===0||performance.now()-openAt<300)return;
-  if(!e.target.closest('.pg,.cvin'))closeBook();
+  if(!e.target.closest('.pg,.cvin,.addp'))closeBook();
 });
 
 /* A transfer shares the shelf's 3D space and camera; row gaps use the same clock. */
@@ -685,13 +741,14 @@ function applyServer(s){
   if(!s||!Array.isArray(s.books)||!s.v||s.v===serverV)return; // v=0: nothing shared yet, keep this device's shelves
   if(isOpen||moving){pendingState=s;return;}
   pendingState=null;serverV=s.v;
-  const ids=new Set(s.books.map(b=>b.id));
+  const ids=new Set(s.books.map(b=>b.id)), hidden=new Set(s.hidden||[]);hiddenN=hidden.size;
+  NOTES=s.notes&&typeof s.notes==='object'?s.notes:{};
   for(const b of s.books)addFilm(b);
   for(const f of FILMS){
-    if(f.id.startsWith('g-'))f.gone=!ids.has(f.id);
+    f.gone=f.id.startsWith('g-')?!ids.has(f.id):hidden.has(f.id);
     const to=s.assign[f.id];assignments[f.id]=Object.hasOwn(SHELF_NAMES,to)?to:f.id.startsWith('g-')?'reading':SEC(f);
   }
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(assignments));localStorage.setItem(BOOKS_KEY,JSON.stringify(s.books));}catch{}
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(assignments));localStorage.setItem(BOOKS_KEY,JSON.stringify(s.books));localStorage.setItem(NOTES_KEY,JSON.stringify(NOTES));localStorage.setItem(HIDDEN_KEY,JSON.stringify(s.hidden||[]));}catch{}
   for(const row of ROWS){const nf=filmsFor(row.key);if(nf.join()!==row.films.join())rebuildRow(row,nf);}
 }
 function pull(){if(API)api('GET','/state').then(applyServer,()=>{});}
@@ -703,7 +760,7 @@ function syncMove(id,to){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
 /* add-book panel */
-const addp=$('.addp'), addf=$('.addf'), aq=$('#aq'), apw=$('.apw'), apwi=$('#apwi'), amsg=$('.amsg'), asub=$('.asub');
+const addp=$('.addp:not(.revp)'), addf=$('.addf:not(.revf)'), aload=$('.aload'), aq=$('#aq'), apw=$('.apw'), apwi=$('#apwi'), amsg=$('.amsg'), asub=$('.asub');
 let addShelf='reading';
 const ashelf=$('.ashelf');
 for(const [key,label] of Object.entries(SHELF_NAMES)){
@@ -720,7 +777,7 @@ function openPanel(){
   panelOpen=true;addp.hidden=false;document.body.classList.add('modal');
   addShelf=Object.hasOwn(SHELF_NAMES,R.key)?R.key:'reading';
   ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===addShelf));
-  apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';setPk();
+  apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';setPk();setRestore();
   showQuota();
   say(API?(pw?'Syncing is on for this device.':'Enter your shelf password once on this device.'):'The sync server is not set up yet.',!API);
   addf.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(24px)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:reduced?1:520,easing:EASE});
@@ -767,6 +824,12 @@ apk.addEventListener('click',async()=>{
     say(err.name==='NotAllowedError'?(pw?'Face ID setup was cancelled.':'Face ID was cancelled, or no passkey is saved yet. Unlock with your password once, then choose “Set up Face ID”.'):err.message,1);
   }finally{busy=false;apk.disabled=false;}
 });
+const restoreB=$('.restore');
+function setRestore(){restoreB.hidden=!pw||!hiddenN;restoreB.textContent=`Bring back ${hiddenN} removed book${hiddenN===1?'':'s'}`;}
+restoreB.addEventListener('click',async()=>{
+  if(busy)return;busy=true;
+  try{applyServer(await api('POST','/restore'));setRestore();say('Removed books are back on their shelves.');}catch(err){say(err.message,1);}finally{busy=false;}
+});
 function closePanel(){if(!panelOpen||busy)return;panelOpen=false;addp.hidden=true;document.body.classList.remove('modal');$('.tabs .add').focus({preventScroll:true});}
 $('.tabs .add').addEventListener('click',e=>{e.stopPropagation();openPanel();});
 $('.acancel').addEventListener('click',closePanel);
@@ -783,8 +846,11 @@ addf.addEventListener('submit',async e=>{
       if(!q){say(canPk&&!pkDone?'Unlocked. Tap “Set up Face ID” to skip the password next time.':'Unlocked. Moves and new books now sync to every device.');return;}
     }
     if(!q){say('Type a book title.',1);aq.focus();return;}
-    say('Asking Gemini (1 request)…');
-    const {added,skipped,state,quota}=await api('POST','/books',{query:q,shelf:addShelf});setQuota(quota);
+    const t0=performance.now(), tick=()=>say(`Gemini is finding your book${q.includes(';')||q.includes(',')?'s':''}… ${Math.round((performance.now()-t0)/1000)}s`);
+    tick();const timer=setInterval(tick,1000);aload.hidden=false;aq.disabled=true;asub.textContent='Adding…';
+    const bar=aload.firstChild.animate([{transform:'translateX(-100%)'},{transform:'translateX(250%)'}],{duration:1300,iterations:Infinity,easing:'cubic-bezier(.45,0,.55,1)'});
+    let res;try{res=await api('POST','/books',{query:q,shelf:addShelf});}finally{clearInterval(timer);bar.cancel();aload.hidden=true;aq.disabled=false;asub.textContent='Add with Gemini';}
+    const {added,skipped,state,quota}=res;setQuota(quota);
     const book=added[0];
     applyServer(state);
     const i=FILMS.findIndex(f=>f.id===book.id), row=ROWS.find(r=>r.key===addShelf);
@@ -798,6 +864,51 @@ addf.addEventListener('submit',async e=>{
     say(err.message,1);
   }finally{busy=false;asub.disabled=false;}
 });
+
+/* reviews */
+const revp=$('.revp'), revf=$('.revf'), rstars=$('.rstars'), rmsg=$('.rmsg'), rdel=$('.rdel');
+let revOpen=false, revFilm=null, revR=0;
+const fmtDate=d=>{if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+function showReview(f){
+  const n=NOTES[f.id], box=$('.prev');box.hidden=!n;if(!n)return;
+  box.querySelector('.stars').textContent=n.r?'★'.repeat(n.r)+'☆'.repeat(5-n.r):'';
+  box.querySelector('.rdate').textContent=n.d?'Finished '+fmtDate(n.d):'';
+  box.querySelector('.take').textContent=n.take?'“'+n.take+'”':'';
+}
+for(let i=1;i<=5;i++){
+  const b=document.createElement('button');b.type='button';b.textContent='★';b.setAttribute('role','radio');b.setAttribute('aria-label',i+' star'+(i>1?'s':''));
+  b.addEventListener('click',()=>{revR=revR===i?0:i;paintStars();});rstars.append(b);
+}
+function paintStars(){[...rstars.children].forEach((b,i)=>b.setAttribute('aria-checked',i<revR));}
+function openReview(f){
+  if(!pw){toast('Unlock under “+ Add book” first to write reviews.');return;}
+  const n=NOTES[f.id]||{};revFilm=f;revR=n.r||0;paintStars();
+  $('.rbook').textContent=f.t+(f.au?' · '+f.au:'');
+  $('#rd').value=n.d||new Date().toLocaleDateString('en-CA');$('#rt').value=n.take||'';$('#rth').value=n.thoughts||'';$('#rq').value=n.quote||'';
+  rdel.hidden=!NOTES[f.id];rmsg.textContent='';
+  revOpen=true;revp.hidden=false;document.body.classList.add('modal');
+  revf.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(24px)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:reduced?1:520,easing:EASE});
+  (revR?$('#rt'):rstars.firstChild).focus({preventScroll:true});
+}
+function closeReview(){if(!revOpen||busy)return;revOpen=false;revp.hidden=true;document.body.classList.remove('modal');$('.wrev').focus({preventScroll:true});}
+async function saveReview(note){
+  busy=true;$('.rsave').disabled=true;rmsg.textContent='Saving…';rmsg.classList.remove('err');
+  try{
+    const s=await api('PUT','/notes',{id:revFilm.id,note});
+    if(s.v===serverV+1){serverV=s.v;NOTES=s.notes||{};try{localStorage.setItem(NOTES_KEY,JSON.stringify(NOTES));}catch{}}else applyServer(s);
+    if(isOpen&&bookFilm===revFilm){showReview(revFilm);$('.wrev').textContent=NOTES[revFilm.id]?'Edit review / 感想':'Write review / 感想';}
+    busy=false;closeReview();toast(note?'Review saved.':'Review deleted.');
+  }catch(err){rmsg.textContent=err.message;rmsg.classList.add('err');}
+  finally{busy=false;$('.rsave').disabled=false;}
+}
+$('.wrev').addEventListener('click',e=>{e.stopPropagation();if(bookFilm)openReview(bookFilm);});
+$('.rcancel').addEventListener('click',closeReview);
+revp.addEventListener('pointerdown',e=>{if(e.target===revp)closeReview();});
+revf.addEventListener('submit',e=>{e.preventDefault();if(busy)return;
+  const note={r:revR,d:$('#rd').value,take:$('#rt').value.trim(),thoughts:$('#rth').value.trim(),quote:$('#rq').value.trim()};
+  if(!note.r&&!note.take&&!note.thoughts&&!note.quote){rmsg.textContent='Add a rating or a few words first.';rmsg.classList.add('err');return;}
+  saveReview(note);});
+rdel.addEventListener('click',()=>{if(!busy&&confirm('Delete this review?'))saveReview(null);});
 
 /* loop */
 ROWS.forEach(row=>rebuildRow(row,filmsFor(row.key)));
