@@ -792,7 +792,7 @@ for(const [key,label] of Object.entries(SHELF_NAMES)){
   ashelf.append(b);
 }
 const aquota=$('.aquota');
-function setQuota(q){if(q)aquota.textContent=`${q.left} of ${q.limit} Gemini requests left today`+(q.waitSec?` · next in ${q.waitSec}s`:'');}
+function setQuota(q){if(q)aquota.textContent=q.left<100||q.waitSec?`${q.left} of ${q.limit} Gemini requests left today`+(q.waitSec?` · next in ${q.waitSec}s`:''):'';} // only worth showing when close to the limit
 function showQuota(){if(API)api('GET','/quota').then(setQuota,()=>{});}
 function say(msg,err){amsg.textContent=msg;amsg.classList.toggle('err',!!err);}
 function openPanel(){

@@ -27,8 +27,8 @@ const BOOK = {
 };
 const SCHEMA = { type: 'OBJECT', properties: { books: { type: 'ARRAY', items: BOOK } }, required: ['books'] };
 
-// AI Studio free tier: 5 requests/minute, 20/day (resets at midnight Pacific). We stay under it ourselves.
-const RPM = 5, RPD = 20;
+// Gemini 4 Hydrogen limits: 1,000 requests/minute, 10,000/day (resets at midnight Pacific). We stay under them ourselves.
+const RPM = 1000, RPD = 10000;
 const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 async function quota(env) {
   const q = (await env.SHELF.get('quota', 'json')) || {};
