@@ -95,7 +95,7 @@ async function verifyLogin(env, body, allowed) {
 async function askGemini(env, query) {
   const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const r = await fetch(`${env.GEMINI_BASE || "https://generativelanguage.googleapis.com"}/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
+    method: 'POST', signal: AbortSignal.timeout(30000),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -107,7 +107,7 @@ async function askGemini(env, query) {
   if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-  return JSON.parse(text);
+  try { return JSON.parse(text); } catch { throw new Error('Gemini sent back something unreadable. Please try again.'); }
 }
 
 function toBook(g, books) {
@@ -153,7 +153,7 @@ export default {
         await env.SHELF.put('sess:' + token, '1', { expirationTtl: 400 * 86400 });
         return json({ token });
       }
-      if (!(await authed(req, env))) return json({ error: 'Wrong password' }, 401);
+      if (!(await authed(req, env))) return json({ error: 'Wrong password, or your sign-in expired. Unlock again.' }, 401);
       if (req.method === 'POST' && pathname === '/pk/reg-options') return json({ challenge: await newChallenge(env, 'create'), userId: rand(16) });
       if (req.method === 'POST' && pathname === '/pk/register') {
         const b = await req.json().catch(() => ({}));
@@ -173,11 +173,11 @@ export default {
 
       if (req.method === 'PUT' && pathname === '/assign') {
         if (body.all && typeof body.all === 'object') {
-          for (const [k, v] of Object.entries(body.all)) if (/^[\w-]{1,64}$/.test(k) && SHELVES.includes(v)) s.assign[k] = v;
+          for (const [k, v] of Object.entries(body.all).slice(0, 400)) if (/^[\w-]{1,64}$/.test(k) && SHELVES.includes(v)) s.assign[k] = v;
           return json(await saveState(env, s));
         }
         const id = str(body.id, 64);
-        if (!id || !SHELVES.includes(body.to)) return json({ error: 'Bad move' }, 400);
+        if (!/^[\w-]{1,64}$/.test(id) || !SHELVES.includes(body.to)) return json({ error: 'Bad move' }, 400);
         s.assign[id] = body.to;
         return json(await saveState(env, s));
       }
@@ -190,7 +190,10 @@ export default {
         if (info.waitSec) return json({ error: `Gemini allows ${RPM} requests a minute. Try again in ${info.waitSec}s.`, quota: info }, 429);
         q.used++; q.recent.push(Date.now());
         await env.SHELF.put('quota', JSON.stringify(q));   // count before calling, so failed calls are counted too
-        const g = await askGemini(env, query);
+        let g;
+        try { g = await askGemini(env, query); }
+        catch (e) { return json({ error: e.name === 'TimeoutError' ? 'Gemini took too long to answer. Please try again.' : e.message, quota: quotaInfo(q) }, 502); }
+        Object.assign(s, await loadState(env));   // re-read: moves made while Gemini was thinking must not be lost
         const added = [], skipped = [];
         for (const e of (Array.isArray(g.books) ? g.books : []).slice(0, 8)) {
           if (!e.found || !str(e.author, 80)) { skipped.push(`${str(e.title, 80) || 'one title'} (not found)`); continue; }
@@ -204,6 +207,7 @@ export default {
       }
       const del = pathname.match(/^\/books\/([\w-]{1,64})$/);
       if (req.method === 'DELETE' && del) {
+        if (!s.books.some(b => b.id === del[1])) return json({ error: 'That book is already gone' }, 404);
         s.books = s.books.filter(b => b.id !== del[1]); delete s.assign[del[1]];
         return json(await saveState(env, s));
       }

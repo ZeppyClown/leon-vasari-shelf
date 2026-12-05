@@ -218,13 +218,36 @@ a{color:var(--ink);text-decoration:none}
 }
 .cvin-kj{text-orientation:upright}
 .psub{white-space:normal;line-height:1.35}
+.ptitle,.pg .psyn,.pcred{overflow-wrap:anywhere}
+.cvin>.lbl{white-space:normal;text-align:center;overflow-wrap:anywhere;max-width:100%}
 /* add-book panel + toast */
+.addf .box{height:auto;min-height:40px;padding:0 14px}
+@media (max-width:767px){
+  .tabs button{height:32px}.tabs .ind{height:32px}
+  .pg .box{font-size:.8em;min-height:2.9em;padding:.55em .9em}
+  .pg .move-options .box{min-height:2.9em;padding:.55em .9em}
+  .pmove>.lbl{font-size:.75em}
+}
+/* short landscape phones */
+@media (max-height:520px) and (min-width:568px){
+  :root{--H:min(40vh,31vw)}
+  .top{height:44px;padding:0 20px;background:#E3DED4}
+  .pg .box{height:auto;font-size:6.5px;min-height:17px;padding:0 6px}.pg .move-options .box{min-height:17px}
+  .logo{gap:3px}.logo .cn{font-size:16px}.logo .en{font-size:7px}
+  .top .career,.foot{display:none}
+  .tabs{top:50px}
+  .tabs button,.tabs .ind{height:28px}
+  .caption{top:calc(50% + var(--H)/2 + 12px);gap:4px}
+  .ctitle{font-size:22px}
+  .arrow{top:calc(50% + var(--H)/2 + 10px)}
+  .addf{padding:16px 18px 14px;gap:6px}.addf h2{font-size:22px}
+}
 .tabs .add{margin-left:10px;border-color:var(--cobalt);color:var(--cobalt)}
-.addp{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(237,235,230,.72);padding:16px}
+.addp{position:fixed;inset:0;z-index:60;display:flex;overflow-y:auto;overscroll-behavior:contain;background:rgba(237,235,230,.72);padding:16px}
 .addp[hidden]{display:none}
 .addp,.addp *{cursor:auto}.addp button{cursor:pointer}
 body.modal .cursor{visibility:hidden!important}
-.addf{width:min(440px,100%);background:var(--sheet);border:1px solid var(--rule);padding:26px 24px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 60px -30px rgba(20,20,20,.45)}
+.addf{margin:auto;width:min(440px,100%);background:var(--sheet);border:1px solid var(--rule);padding:26px 24px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 60px -30px rgba(20,20,20,.45)}
 .addf h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;letter-spacing:-.01em;margin-bottom:6px}
 .addf input{font:400 16px/1.3 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:10px 11px;width:100%;user-select:text;-webkit-user-select:text}
 .addf input:focus{outline:2px solid var(--cobalt);outline-offset:-2px}
@@ -281,7 +304,7 @@ body.modal .cursor{visibility:hidden!important}
 
 <div id="bookParts" hidden>
   <div class="bk cvin" aria-hidden="true"><span class="lbl">A Leon Vasari Film</span><span class="cvin-kj"></span><div class="cvin-txt"></div><span class="cvin-logo">莱昂·瓦萨里</span></div>
-  <div class="bk pg" role="dialog" aria-modal="true" aria-label="Film details">
+  <div class="bk pg" role="dialog" aria-modal="true" aria-label="Book details">
     <div class="pm"><span class="lbl psub"></span></div>
     <div class="pm"><h2 class="ptitle"></h2></div>
     <div class="pm"><span class="lbl pmeta"></span></div>
@@ -532,12 +555,19 @@ tabs.forEach(b=>b.addEventListener('click',()=>{
 $('.prev').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)-1;});
 $('.next').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)+1;});
 addEventListener('keydown',e=>{
-  if(panelOpen){if(e.key==='Escape')closePanel();return;}
+  if(panelOpen){
+    if(e.key==='Escape')closePanel();
+    else if(e.key==='Tab'){
+      const c=[...addf.querySelectorAll('input,button')].filter(b=>b.offsetParent&&!b.disabled), first=c[0], last=c[c.length-1];
+      if(!addf.contains(document.activeElement)||(e.shiftKey?document.activeElement===first:document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}
+    }
+    return;
+  }
   if(moving)return;
   if(e.key==='Escape'&&isOpen){closeBook();return;}
   if(isOpen){
     if(e.key==='Tab'){
-      const controls=$$('.pg button'), first=controls[0], last=controls[controls.length-1];
+      const controls=$$('.pg button').filter(b=>b.offsetParent), first=controls[0], last=controls[controls.length-1];
       if(!pg.contains(document.activeElement)||(e.shiftKey?document.activeElement===first:document.activeElement===last)){
         e.preventDefault();(e.shiftKey?last:first).focus({preventScroll:true});
       }
@@ -620,7 +650,7 @@ function openBook(){
   $('.watch').style.display=f.url?'':'none';
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
-  $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||f.m+' min'}`;
+  $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||(f.m?f.m+' min':'Book')}`;
   $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span>';
   {const [en,jp]=(f.cta||'Watch the film / 映画を見る').split(' / ');$('.watch').innerHTML=en+' / <span style="white-space:nowrap">'+jp+'</span>';}bookFilm=f;
   $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';
@@ -688,7 +718,7 @@ function toast(msg){
   toastAnim=toastEl.animate([{transform:'translate(-50%,calc(100% + 90px))'},{transform:'translate(-50%,0)',offset:.12},{transform:'translate(-50%,0)',offset:.88},{transform:'translate(-50%,calc(100% + 90px))'}],{duration:reduced?3000:4200,easing:EASE});
 }
 async function api(method,path,body){
-  const r=await fetch(API+path,{method,cache:'no-store',headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});
+  let r;try{r=await fetch(API+path,{method,cache:'no-store',signal:AbortSignal.timeout(path==='/books'?45000:15000),headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});}catch(e){throw new Error(e.name==='TimeoutError'?'The server took too long. Check your connection and try again.':'Can’t reach the shelf server. Check your connection.');}
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&method!=='GET'){pw='';try{localStorage.removeItem(PW_KEY);}catch{}}
   if(!r.ok)throw Object.assign(new Error(j.error||'Server error '+r.status),{status:r.status,data:j});
@@ -711,7 +741,7 @@ function pull(){if(API)api('GET','/state').then(applyServer,()=>{});}
 function syncMove(id,to){
   if(!API)return;
   if(!pw){toast('Moved on this device only. Unlock syncing under “+ Add book”.');return;}
-  api('PUT','/assign',{id,to}).then(s=>{serverV=s.v;},e=>toast('Not synced: '+e.message));
+  api('PUT','/assign',{id,to}).then(s=>{if(s.v===serverV+1)serverV=s.v;else applyServer(s);},e=>toast('Not synced: '+e.message));
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
 
@@ -848,7 +878,7 @@ function frame(now){
     if(bookP===0&&bookTarget===0&&bookTape){finishClose();flight=0;}
   }
   const ba=eio(clamp01(bookP/.45)), bh=eio(clamp01((bookP-.25)/.75));
-  const narrow=VW<768, bs=d/2, bm=Math.min((VH-196)/H,(VW-(narrow?16:64))/(2*d)), zOpen=2200*(1-1/bm);
+  const narrow=VW<768, bs=d/2, bm=Math.min((VH-(VH<520&&VW>VH?100:196))/H,(VW-(narrow?16:64))/(2*d)), zOpen=2200*(1-1/bm);
   const le=reduced?1:1-Math.exp(-12*dt), lim=VW/2+1.5*d+(bookTape?d:0);
   for(const row of ROWS){
     const off=row.idx-camY;
@@ -865,7 +895,8 @@ function frame(now){
       let x=Fx(r,focus);if(bookTape&&isR)x+=isB?ba*bs:Math.sign(r)*ba*bs;
       const lt=(!isOpen&&!moving&&hover===t&&(!isR||Math.abs(r)>.5))?1:0;
       t.lift+=(lt-t.lift)*le;if(Math.abs(lt-t.lift)<1e-3)t.lift=lt;
-      if(Math.abs(x)>lim){if(!t.hidden){t.el.style.display='none';t.hidden=true;}continue;}
+      const under=!!bookTape&&isR&&!isB&&bh>.9&&Math.abs(x)+ws<d*bm; // fully behind the open book
+      if(Math.abs(x)>lim||under){if(!t.hidden){t.el.style.display='none';t.hidden=true;}continue;}
       if(t.hidden){t.el.style.display='';t.hidden=false;}
       const o=ss(Math.max(0,1-Math.abs(r)))*focus, cvh=focus<.02;
       if(cvh!==t.cvh){t.cv.style.visibility=cvh?'hidden':'';t.cvh=cvh;}
