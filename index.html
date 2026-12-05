@@ -232,6 +232,8 @@ body.modal .cursor{visibility:hidden!important}
 .ashelf,.abtns{display:flex;gap:6px;flex-wrap:wrap}
 .ashelf button[aria-checked=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
 .abtns{margin-top:8px}
+.apk{align-self:flex-start;margin-top:8px;border-color:var(--cobalt);color:var(--cobalt)}.apk[hidden]{display:none}
+.apw[hidden]{display:none}
 .amsg{font:400 13px/1.4 var(--sans);color:var(--muted);min-height:1.4em}
 .amsg.err{color:#B3261E}
 .toast{position:fixed;left:50%;bottom:64px;z-index:61;transform:translate(-50%,calc(100% + 90px));background:var(--ink);color:var(--paper);padding:10px 14px;font:500 12.5px/1.35 var(--sans);max-width:min(420px,calc(100vw - 32px));pointer-events:none}
@@ -298,6 +300,7 @@ body.modal .cursor{visibility:hidden!important}
     <input id="aq" autocomplete="off" maxlength="600" placeholder="e.g. Atomic Habits; Deep Work; Sapiens">
     <span class="lbl" id="ashl" style="margin-top:6px">Shelf</span>
     <div class="ashelf" role="radiogroup" aria-labelledby="ashl"></div>
+    <button type="button" class="box lbl apk" hidden></button>
     <div class="apw"><label class="lbl" for="apwi">Shelf password (once per device)</label><input id="apwi" type="password" autocomplete="current-password" style="margin-top:6px"></div>
     <p class="amsg" aria-live="polite"></p>
     <p class="aquota lbl" style="color:var(--muted)"></p>
@@ -730,12 +733,53 @@ function openPanel(){
   panelOpen=true;addp.hidden=false;document.body.classList.add('modal');
   addShelf=Object.hasOwn(SHELF_NAMES,R.key)?R.key:'reading';
   ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===addShelf));
-  apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';
+  apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';setPk();
   showQuota();
   say(API?(pw?'Syncing is on for this device.':'Enter your shelf password once on this device.'):'The sync server is not set up yet.',!API);
   addf.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(24px)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:reduced?1:520,easing:EASE});
   aq.focus({preventScroll:true});
 }
+/* Face ID / Touch ID via passkeys: synced by iCloud Keychain, verified by the Worker, which then issues a session token */
+const PK_KEY='lv-pk', apk=$('.apk'), canPk=!!(window.PublicKeyCredential&&navigator.credentials);
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+let pkDone=false;try{pkDone=!!localStorage.getItem(PK_KEY);}catch{}
+function setPk(){
+  apk.hidden=!canPk||!API||(!!pw&&pkDone);
+  apk.textContent=pw?'Set up Face ID on this device':'Unlock with Face ID';
+}
+async function afterUnlock(){
+  try{localStorage.setItem(PW_KEY,pw);}catch{}
+  apw.hidden=true;apwi.value='';asub.textContent='Add with Gemini';setPk();
+  const s=await api('GET','/state');
+  if(!Object.keys(s.assign).length)applyServer(await api('PUT','/assign',{all:assignments}));else applyServer(s);
+}
+apk.addEventListener('click',async()=>{
+  if(busy)return;busy=true;apk.disabled=true;
+  try{
+    if(!pw){
+      say('Waiting for Face ID…');
+      const o=await api('POST','/pk/options');
+      const c=await navigator.credentials.get({publicKey:{challenge:unb64u(o.challenge),rpId:location.hostname,userVerification:'required',timeout:60000}});
+      const r=c.response;
+      const {token}=await api('POST','/pk/login',{id:c.id,challenge:o.challenge,clientDataJSON:b64u(r.clientDataJSON),authenticatorData:b64u(r.authenticatorData),signature:b64u(r.signature)});
+      pw=token;pkDone=true;try{localStorage.setItem(PK_KEY,'1');}catch{}
+      await afterUnlock();say('Unlocked with Face ID. Moves and new books now sync to every device.');
+    }else{
+      say('Follow the Face ID prompt to save a passkey…');
+      const o=await api('POST','/pk/reg-options');
+      const c=await navigator.credentials.create({publicKey:{challenge:unb64u(o.challenge),rp:{id:location.hostname,name:'Leon Vasari Shelf'},
+        user:{id:unb64u(o.userId),name:'Shelf owner',displayName:'Shelf owner'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+        authenticatorSelection:{residentKey:'required',userVerification:'required'},attestation:'none',timeout:60000}});
+      const r=c.response;
+      await api('POST','/pk/register',{id:c.id,challenge:o.challenge,alg:r.getPublicKeyAlgorithm(),publicKey:b64u(r.getPublicKey()),clientDataJSON:b64u(r.clientDataJSON)});
+      pkDone=true;try{localStorage.setItem(PK_KEY,'1');}catch{}setPk();
+      say('Face ID is set up. On other Apple devices with the same iCloud, choose “Unlock with Face ID”.');
+    }
+  }catch(err){
+    say(err.name==='NotAllowedError'?(pw?'Face ID setup was cancelled.':'Face ID was cancelled, or no passkey is saved yet. Unlock with your password once, then choose “Set up Face ID”.'):err.message,1);
+  }finally{busy=false;apk.disabled=false;}
+});
 function closePanel(){if(!panelOpen||busy)return;panelOpen=false;addp.hidden=true;document.body.classList.remove('modal');$('.tabs .add').focus({preventScroll:true});}
 $('.tabs .add').addEventListener('click',e=>{e.stopPropagation();openPanel();});
 $('.acancel').addEventListener('click',closePanel);
@@ -748,11 +792,8 @@ addf.addEventListener('submit',async e=>{
   try{
     if(!apw.hidden){
       say('Checking password…');await api('POST','/auth');
-      try{localStorage.setItem(PW_KEY,pw);}catch{}
-      apw.hidden=true;apwi.value='';asub.textContent='Add with Gemini';
-      const s=await api('GET','/state');
-      if(!Object.keys(s.assign).length)applyServer(await api('PUT','/assign',{all:assignments}));else applyServer(s);
-      if(!q){say('Unlocked. Moves and new books now sync to every device.');return;}
+      await afterUnlock();
+      if(!q){say(canPk&&!pkDone?'Unlocked. Tap “Set up Face ID” to skip the password next time.':'Unlocked. Moves and new books now sync to every device.');return;}
     }
     if(!q){say('Type a book title.',1);aq.focus();return;}
     say('Asking Gemini (1 request)…');
@@ -765,7 +806,7 @@ addf.addEventListener('submit',async e=>{
     if(row!==R)goRow(row.idx);
     toast((added.length>1?`Added ${added.length} books`:`Added “${book.t}”`)+` to ${SHELF_NAMES[addShelf]}.`+(skipped.length?' Skipped: '+skipped.join(', ')+'.':''));
   }catch(err){
-    if(err.status===401){apw.hidden=false;asub.textContent='Unlock & add';apwi.focus();}
+    if(err.status===401){apw.hidden=false;asub.textContent='Unlock & add';setPk();apwi.focus();}
     if(err.data&&err.data.quota)setQuota(err.data.quota);
     say(err.message,1);
   }finally{busy=false;asub.disabled=false;}

@@ -48,12 +48,48 @@ async function loadState(env) {
 }
 async function saveState(env, s) { s.v = (s.v || 0) + 1; await env.SHELF.put('state', JSON.stringify(s)); return s; }
 
-function authed(req, env) {
+const same = (a, b) => { if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+// Bearer is either the shelf password or a session token issued after a Face ID / passkey sign-in.
+async function authed(req, env) {
   const got = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-  const want = env.EDIT_PASSWORD || '';
-  if (!want || got.length !== want.length) return false;
-  let diff = 0; for (let i = 0; i < want.length; i++) diff |= got.charCodeAt(i) ^ want.charCodeAt(i);
-  return diff === 0;
+  if (same(got, env.EDIT_PASSWORD || '')) return true;
+  return /^s_[\w-]{43}$/.test(got) && !!(await env.SHELF.get('sess:' + got));
+}
+
+/* --- passkeys (WebAuthn) --- */
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - String(s).length % 4) % 4)), c => c.charCodeAt(0));
+const rand = n => b64u(crypto.getRandomValues(new Uint8Array(n)));
+const sha256 = async d => new Uint8Array(await crypto.subtle.digest('SHA-256', typeof d === 'string' ? new TextEncoder().encode(d) : d));
+async function newChallenge(env, kind) { const c = rand(32); await env.SHELF.put('ch:' + c, kind, { expirationTtl: 300 }); return c; }
+async function takeChallenge(env, c, kind) {
+  if (!/^[\w-]{43}$/.test(String(c)) || (await env.SHELF.get('ch:' + c)) !== kind) return false;
+  await env.SHELF.delete('ch:' + c); return true;
+}
+function checkClient(clientDataB64, challenge, type, allowed) {
+  const cd = JSON.parse(new TextDecoder().decode(unb64u(clientDataB64)));
+  if (cd.type !== type || cd.challenge !== challenge || !allowed.includes(cd.origin)) throw new Error('Passkey check failed');
+  return new URL(cd.origin).hostname;
+}
+function derToRaw(der) { // ECDSA DER signature -> r||s (64 bytes) for WebCrypto
+  let i = 2; const fix = x => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
+  const rl = der[i + 1], r = der.slice(i + 2, i + 2 + rl); i += 2 + rl;
+  const sl = der[i + 1], s = der.slice(i + 2, i + 2 + sl);
+  const out = new Uint8Array(64); out.set(fix(r)); out.set(fix(s), 32); return out;
+}
+async function verifyLogin(env, body, allowed) {
+  if (!(await takeChallenge(env, body.challenge, 'get'))) throw new Error('Face ID request expired, try again');
+  const rpId = checkClient(body.clientDataJSON, body.challenge, 'webauthn.get', allowed);
+  const keys = (await env.SHELF.get('passkeys', 'json')) || [];
+  const k = keys.find(x => x.id === body.id); if (!k) throw new Error('This passkey is not registered for the shelf');
+  const auth = unb64u(body.authenticatorData), rpHash = await sha256(rpId);
+  if (auth.length < 37 || rpHash.some((b, j) => b !== auth[j]) || !(auth[32] & 1) || !(auth[32] & 4)) throw new Error('Passkey check failed');
+  const data = new Uint8Array([...auth, ...(await sha256(unb64u(body.clientDataJSON)))]);
+  const ec = k.alg === -7, algo = ec ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+  const key = await crypto.subtle.importKey('spki', unb64u(k.pk), algo, false, ['verify']);
+  const sig = unb64u(body.signature);
+  const ok = await crypto.subtle.verify(ec ? { name: 'ECDSA', hash: 'SHA-256' } : algo, key, ec ? derToRaw(sig) : sig, data);
+  if (!ok) throw new Error('Passkey signature did not match');
 }
 
 async function askGemini(env, query) {
@@ -109,7 +145,27 @@ export default {
     try {
       if (req.method === 'GET' && pathname === '/state') return json(await loadState(env));
       if (req.method === 'GET' && pathname === '/quota') return json(quotaInfo(await quota(env)));
-      if (!authed(req, env)) return json({ error: 'Wrong password' }, 401);
+      if (req.method === 'POST' && pathname === '/pk/options') return json({ challenge: await newChallenge(env, 'get') });
+      if (req.method === 'POST' && pathname === '/pk/login') {
+        const b = await req.json().catch(() => ({}));
+        try { await verifyLogin(env, b, allowed); } catch (e) { return json({ error: e.message }, 401); }
+        const token = 's_' + rand(32);
+        await env.SHELF.put('sess:' + token, '1', { expirationTtl: 400 * 86400 });
+        return json({ token });
+      }
+      if (!(await authed(req, env))) return json({ error: 'Wrong password' }, 401);
+      if (req.method === 'POST' && pathname === '/pk/reg-options') return json({ challenge: await newChallenge(env, 'create'), userId: rand(16) });
+      if (req.method === 'POST' && pathname === '/pk/register') {
+        const b = await req.json().catch(() => ({}));
+        if (!(await takeChallenge(env, b.challenge, 'create'))) return json({ error: 'Setup expired, try again' }, 400);
+        try { checkClient(b.clientDataJSON, b.challenge, 'webauthn.create', allowed); } catch (e) { return json({ error: e.message }, 400); }
+        if (![-7, -257].includes(b.alg) || !/^[\w-]{16,400}$/.test(String(b.id)) || !b.publicKey) return json({ error: 'Unsupported passkey' }, 400);
+        const keys = (await env.SHELF.get('passkeys', 'json')) || [];
+        if (keys.length >= 20) return json({ error: 'Too many passkeys' }, 400);
+        keys.push({ id: b.id, pk: str(b.publicKey, 1200).replace(/\s/g, ''), alg: b.alg, at: Date.now() });
+        await env.SHELF.put('passkeys', JSON.stringify(keys));
+        return json({ ok: true });
+      }
       if (req.method === 'POST' && pathname === '/auth') return json({ ok: true });
 
       const body = req.method === 'DELETE' ? {} : await req.json().catch(() => ({}));
