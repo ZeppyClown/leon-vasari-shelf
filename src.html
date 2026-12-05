@@ -192,6 +192,10 @@ a{color:var(--ink);text-decoration:none}
 .rstars button[aria-checked=false]{color:rgba(20,20,20,.25)}
 .rprompt{font:400 12.5px/1.35 var(--sans);color:var(--muted);margin-top:-4px}
 .restore[hidden],.rdel[hidden]{display:none}
+.cvin-kj{margin:auto 0}
+.pmeta{white-space:normal;line-height:1.35}
+/* real cover images from the book catalogues */
+.art-img{background:#d8cfbe center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(20,16,10,.25),inset 0 0 40px rgba(40,28,14,.25)}
 /* subtitles and over-full pages */
 .psubt{display:block;font-size:.42em;line-height:1.25;letter-spacing:0;margin-top:.35em;color:var(--muted);font-style:italic}
 .pg{justify-content:safe center}
@@ -402,7 +406,7 @@ function genArt(f){
   const main=f.t.split(/:\s| — | - /)[0], t=esc(main), surname=esc((f.au||'').split(/\s*(?:,|&| and )\s*/)[0].split(' ').pop().toUpperCase());
   const spf=Math.min(3.6,58/Math.max(1,main.length)).toFixed(2), longest=Math.max(...main.split(/\s+/).map(w=>w.length)), cvf=Math.min(3.6,main.length>18?3.6*18/main.length:3.6,15.5/(.66*longest)).toFixed(2); // longest word must fit on one line
   return {sp:`<div class="art art-sp" style="--ac:${a}">${svg}<b style="font-size:${spf}em">${t}</b><span>${surname}</span><i class="badge">BOOK</i></div>`,
-    cv:`<div class="art art-cv" style="--ac:${a}"><small>${esc(f.au)}</small><h3 style="font-size:${cvf}em">${t}</h3>${svg}<footer><span>${esc(f.g)}</span><i class="badge">BOOK</i></footer></div>`};
+    cv:f.img?`<div class="art art-img" style="background-image:url(&quot;${esc(f.img)}&quot;)" role="img" aria-label="Cover of ${t}"></div>`:`<div class="art art-cv" style="--ac:${a}"><small>${esc(f.au)}</small><h3 style="font-size:${cvf}em">${t}</h3>${svg}<footer><span>${esc(f.g)}</span><i class="badge">BOOK</i></footer></div>`};
 }
 const BOOKS_KEY='lv-books-v1', PW_KEY='lv-pw';
 function addFilm(b){
@@ -673,7 +677,7 @@ function openBook(){
   {const [main,...rest]=f.t.split(/:\s| — | - /), pt=$('.ptitle');pt.textContent=main;
    if(rest.length){const sub=document.createElement('span');sub.className='psubt';sub.textContent=rest.join(': ');pt.append(sub);}}
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||(f.m?f.m+' min':'Book')}`;
-  $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari.';
+  $('.pcred').innerHTML=f.art===f.id?esc(f.cr)+(f.pub&&!f.cr.includes(f.pub)?' Published by '+esc(f.pub)+'.':''):f.cr||'Written and directed by Leon Vasari.';
   $('.watch').textContent=(f.cta||'Watch the film').split(' / ')[0];bookFilm=f;
   $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';pms[0].style.display='none';
   $('.psyn').textContent=f.syn;

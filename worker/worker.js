@@ -110,6 +110,45 @@ async function askGemini(env, query, search = true) {
   try { return JSON.parse(text); } catch { throw new Error('Gemini sent back something unreadable. Please try again.'); }
 }
 
+/* --- book catalogues: Google Books + Open Library verify facts and supply real covers --- */
+const norm = v => String(v || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const mainTitle = t => String(t || '').split(/:\s| — | - /)[0];
+const surname = a => norm(String(a || '').split(/,|&| and /)[0]).split(' ').pop();
+const sameTitle = (a, b) => { const x = norm(mainTitle(a)), y = norm(mainTitle(b)); return !!x && !!y && (x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ')); };
+const IMG_HOSTS = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com'];
+const safeImg = u => { try { const x = new URL(String(u).replace(/^http:/, 'https:')); return x.protocol === 'https:' && IMG_HOSTS.includes(x.hostname) ? x.href : ''; } catch { return ''; } };
+async function getJSON(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'leon-vasari-shelf/1.0 (personal bookshelf)' } });
+  if (!r.ok) throw new Error('catalogue ' + r.status); return r.json();
+}
+async function openLibrary(t, au) {
+  const j = await getJSON(`https://openlibrary.org/search.json?title=${encodeURIComponent(mainTitle(t))}&author=${encodeURIComponent(surname(au))}&limit=8&fields=key,title,author_name,first_publish_year,number_of_pages_median,isbn,cover_i,publisher`);
+  const d = (j.docs || []).find(d => sameTitle(d.title, t) && (d.author_name || []).some(n => surname(n) === surname(au)));
+  if (!d) return null;
+  return { year: d.first_publish_year, pages: d.number_of_pages_median, publisher: d.publisher?.[0], isbn: d.isbn?.find(i => i.length === 13) || d.isbn?.[0],
+    img: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : '', url: d.key ? 'https://openlibrary.org' + d.key : '' };
+}
+async function googleBooks(t, au, env) {
+  const q = `intitle:${mainTitle(t)} inauthor:${surname(au)}`;
+  const j = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books${env.BOOKS_KEY ? '&key=' + env.BOOKS_KEY : ''}`);
+  const v = (j.items || []).map(i => i.volumeInfo || {}).find(v => sameTitle(v.title, t) && (v.authors || []).some(n => surname(n) === surname(au)));
+  if (!v) return null;
+  const il = v.imageLinks || {};
+  return { year: parseInt(v.publishedDate), pages: v.pageCount, publisher: v.publisher, isbn: (v.industryIdentifiers || []).find(i => i.type === 'ISBN_13')?.identifier,
+    img: (il.thumbnail || il.smallThumbnail || '').replace('&edge=curl', ''), url: v.infoLink || '' };
+}
+// Returns the Gemini entry with catalogue facts taking priority.
+async function enrich(e, env) {
+  const [gb, ol] = await Promise.all([googleBooks(e.title, e.author, env).catch(() => null), openLibrary(e.title, e.author).catch(() => null)]);
+  if (!gb && !ol) return e;
+  const years = [ol?.year, gb?.year].filter(y => Number.isInteger(y) && y > 0 && y < 2100);
+  const pages = [gb?.pages, ol?.pages].find(p => Number.isInteger(p) && p > 0 && p < 10000);
+  return { ...e, year: years.length ? Math.min(...years) : e.year, pages: pages || e.pages,     // earliest year = first publication
+    link: e.link || gb?.url || ol?.url || '', _pub: gb?.publisher || ol?.publisher, _isbn: gb?.isbn || ol?.isbn,
+    _img: safeImg(ol?.img) || safeImg(gb?.img), _src: [gb && 'Google Books', ol && 'Open Library'].filter(Boolean) };
+}
+const catFields = e => ({ pub: str(e._pub, 80), isbn: str(e._isbn, 20).replace(/[^0-9X]/gi, ''), img: safeImg(e._img), src: Array.isArray(e._src) ? e._src : [] });
+
 function toBook(g, books) {
   const t = str(g.title, 160), au = str(g.author, 80);
   const base = (t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book').slice(0, 32);
@@ -125,6 +164,7 @@ function toBook(g, books) {
     cta: url ? (yt ? 'Watch the talk' : 'Read more') : '',
     pal: [hex(g.accent, '#1F3FB0'), hex(g.accent2, '#C8432B')],
     motif: MOTIFS.includes(g.motif) ? g.motif : 'sun',
+    ...catFields(g),
   };
 }
 
@@ -193,9 +233,11 @@ export default {
         let g;
         try { g = await askGemini(env, query); }
         catch (e) { return json({ error: e.name === 'TimeoutError' ? 'Gemini took too long to answer. Please try again.' : e.message, quota: quotaInfo(q) }, 502); }
+        const entries = await Promise.all((Array.isArray(g.books) ? g.books : []).slice(0, 8)
+          .map(e => e && e.found && str(e.author, 80) ? enrich(e, env) : e));
         Object.assign(s, await loadState(env));   // re-read: moves made while Gemini was thinking must not be lost
         const added = [], skipped = [];
-        for (const e of (Array.isArray(g.books) ? g.books : []).slice(0, 8)) {
+        for (const e of entries) {
           if (!e.found || !str(e.author, 80)) { skipped.push(`${str(e.title, 160) || 'one title'} (not found)`); continue; }
           const book = toBook(e, s.books);
           if (s.books.some(b => b.t.toLowerCase() === book.t.toLowerCase() && b.au.toLowerCase() === book.au.toLowerCase())) { skipped.push(`${book.t} (already on the shelf)`); continue; }
@@ -219,6 +261,18 @@ export default {
         }
         if (s.notes) delete s.notes[id];
         return json(await saveState(env, s));
+      }
+      if (req.method === 'POST' && pathname === '/enrich') {          // backfill catalogue data for books added earlier
+        const todo = s.books.filter(b => !b.src).slice(0, 25);
+        const done = await Promise.all(todo.map(async b => {
+          const e = await enrich({ title: b.t, author: b.au, year: b.y, pages: parseInt(b.len) || 0, link: b.url }, env);
+          if (!e._src) return [b.id, { src: [] }];
+          let url = str(e.link, 300); try { if (new URL(url).protocol !== 'https:') url = ''; } catch { url = ''; }
+          return [b.id, { y: e.year, len: e.pages ? e.pages + ' pages' : b.len, url, cta: b.cta || (url ? 'Read more' : ''), ...catFields(e) }];
+        }));
+        Object.assign(s, await loadState(env));
+        for (const [id, u] of done) { const b = s.books.find(x => x.id === id); if (b) Object.assign(b, u); }
+        return json({ updated: done.filter(([, u]) => u.src.length).length, of: todo.length, state: await saveState(env, s) });
       }
       if (req.method === 'POST' && pathname === '/restore') {
         s.hidden = []; return json(await saveState(env, s));
