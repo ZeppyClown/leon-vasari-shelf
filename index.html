@@ -294,12 +294,13 @@ body.modal .cursor{visibility:hidden!important}
   <form class="addf" novalidate>
     <h2 id="addh">Add a book</h2>
     <span class="lbl" style="color:var(--muted)">Gemini finds the details / 本を追加</span>
-    <label class="lbl" for="aq">Title, author or description</label>
-    <input id="aq" autocomplete="off" maxlength="300" placeholder="e.g. Atomic Habits by James Clear">
+    <label class="lbl" for="aq">One or more titles (one Gemini request)</label>
+    <input id="aq" autocomplete="off" maxlength="600" placeholder="e.g. Atomic Habits; Deep Work; Sapiens">
     <span class="lbl" id="ashl" style="margin-top:6px">Shelf</span>
     <div class="ashelf" role="radiogroup" aria-labelledby="ashl"></div>
     <div class="apw"><label class="lbl" for="apwi">Shelf password (once per device)</label><input id="apwi" type="password" autocomplete="current-password" style="margin-top:6px"></div>
     <p class="amsg" aria-live="polite"></p>
+    <p class="aquota lbl" style="color:var(--muted)"></p>
     <div class="abtns"><button type="submit" class="box lbl watch asub">Add with Gemini</button><button type="button" class="box lbl acancel">Cancel / 閉じる</button></div>
   </form>
 </div>
@@ -687,7 +688,7 @@ async function api(method,path,body){
   const r=await fetch(API+path,{method,cache:'no-store',headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&method!=='GET'){pw='';try{localStorage.removeItem(PW_KEY);}catch{}}
-  if(!r.ok)throw Object.assign(new Error(j.error||'Server error '+r.status),{status:r.status});
+  if(!r.ok)throw Object.assign(new Error(j.error||'Server error '+r.status),{status:r.status,data:j});
   return j;
 }
 function applyServer(s){
@@ -720,6 +721,9 @@ for(const [key,label] of Object.entries(SHELF_NAMES)){
   b.addEventListener('click',()=>{addShelf=key;ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===key));});
   ashelf.append(b);
 }
+const aquota=$('.aquota');
+function setQuota(q){if(q)aquota.textContent=`${q.left} of ${q.limit} Gemini requests left today`+(q.waitSec?` · next in ${q.waitSec}s`:'');}
+function showQuota(){if(API)api('GET','/quota').then(setQuota,()=>{});}
 function say(msg,err){amsg.textContent=msg;amsg.classList.toggle('err',!!err);}
 function openPanel(){
   if(isOpen||moving||panelOpen)return;
@@ -727,6 +731,7 @@ function openPanel(){
   addShelf=Object.hasOwn(SHELF_NAMES,R.key)?R.key:'reading';
   ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===addShelf));
   apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';
+  showQuota();
   say(API?(pw?'Syncing is on for this device.':'Enter your shelf password once on this device.'):'The sync server is not set up yet.',!API);
   addf.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(24px)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:reduced?1:520,easing:EASE});
   aq.focus({preventScroll:true});
@@ -750,16 +755,18 @@ addf.addEventListener('submit',async e=>{
       if(!q){say('Unlocked. Moves and new books now sync to every device.');return;}
     }
     if(!q){say('Type a book title.',1);aq.focus();return;}
-    say('Asking Gemini about “'+q+'”…');
-    const {book,state}=await api('POST','/books',{query:q,shelf:addShelf});
+    say('Asking Gemini (1 request)…');
+    const {added,skipped,state,quota}=await api('POST','/books',{query:q,shelf:addShelf});setQuota(quota);
+    const book=added[0];
     applyServer(state);
     const i=FILMS.findIndex(f=>f.id===book.id), row=ROWS.find(r=>r.key===addShelf);
     rebuildRow(row,filmsFor(row.key),i);aq.value='';
     busy=false;closePanel();
     if(row!==R)goRow(row.idx);
-    toast(`Added “${book.t}” to ${SHELF_NAMES[addShelf]}.`);
+    toast((added.length>1?`Added ${added.length} books`:`Added “${book.t}”`)+` to ${SHELF_NAMES[addShelf]}.`+(skipped.length?' Skipped: '+skipped.join(', ')+'.':''));
   }catch(err){
     if(err.status===401){apw.hidden=false;asub.textContent='Unlock & add';apwi.focus();}
+    if(err.data&&err.data.quota)setQuota(err.data.quota);
     say(err.message,1);
   }finally{busy=false;asub.disabled=false;}
 });

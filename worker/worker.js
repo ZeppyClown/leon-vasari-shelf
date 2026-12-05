@@ -3,8 +3,8 @@ const SHELVES = ['read', 'rec', 'reading'];
 const MOTIFS = ['sun', 'waves', 'mountain', 'rings', 'stripes', 'moon', 'tree', 'grid'];
 
 const SYSTEM = `You catalogue real, published books for a personal bookshelf website.
-Given the user's request, identify the single real book they mean and return accurate facts as JSON.
-If you cannot confidently identify a real book, return found=false and leave other fields empty.
+The user may name one book or several (separated by commas, semicolons, "and" or new lines). Return one entry in "books" per requested book, in the order given, at most 8.
+For each, identify the real book and return accurate facts. If you cannot confidently identify one, set found=false for that entry, put the user's words in title and leave the other fields empty.
 Rules:
 - title: the official English title. author: primary author(s) as printed.
 - year: first publication year. genre: one or two words (e.g. "Memoir", "Self-help", "Literary fiction").
@@ -17,7 +17,7 @@ Rules:
 - accent and accent2: two hex colours that evoke the book's real cover, legible on cream paper (#E6DBC4); accent darker.
 - motif: the simple shape that best evokes the book.`;
 
-const SCHEMA = {
+const BOOK = {
   type: 'OBJECT',
   properties: {
     found: { type: 'BOOLEAN' }, title: { type: 'STRING' }, author: { type: 'STRING' },
@@ -28,6 +28,17 @@ const SCHEMA = {
   },
   required: ['found', 'title', 'author', 'year', 'genre', 'pages', 'synopsis', 'credit', 'japanese', 'romaji', 'link', 'accent', 'accent2', 'motif'],
 };
+const SCHEMA = { type: 'OBJECT', properties: { books: { type: 'ARRAY', items: BOOK } }, required: ['books'] };
+
+// AI Studio free tier: 5 requests/minute, 20/day (resets at midnight Pacific). We stay under it ourselves.
+const RPM = 5, RPD = 20;
+const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+async function quota(env) {
+  const q = (await env.SHELF.get('quota', 'json')) || {};
+  const day = pacificDay(), now = Date.now();
+  return { day, used: q.day === day ? q.used || 0 : 0, recent: (q.recent || []).filter(t => now - t < 60000) };
+}
+const quotaInfo = q => ({ left: Math.max(0, RPD - q.used), limit: RPD, waitSec: q.recent.length >= RPM ? Math.ceil((60000 - (Date.now() - q.recent[0])) / 1000) : 0 });
 
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v).trim()) ? String(v).trim() : d;
@@ -56,6 +67,7 @@ async function askGemini(env, query) {
       generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.3 },
     }),
   });
+  if (r.status === 429) throw new Error('Gemini’s rate limit was reached. Try again in a minute, or tomorrow if today’s requests are used up.');
   if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
   const text = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
@@ -96,6 +108,7 @@ export default {
     const { pathname } = new URL(req.url);
     try {
       if (req.method === 'GET' && pathname === '/state') return json(await loadState(env));
+      if (req.method === 'GET' && pathname === '/quota') return json(quotaInfo(await quota(env)));
       if (!authed(req, env)) return json({ error: 'Wrong password' }, 401);
       if (req.method === 'POST' && pathname === '/auth') return json({ ok: true });
 
@@ -113,16 +126,25 @@ export default {
         return json(await saveState(env, s));
       }
       if (req.method === 'POST' && pathname === '/books') {
-        const query = str(body.query, 300), shelf = SHELVES.includes(body.shelf) ? body.shelf : 'reading';
+        const query = str(body.query, 600), shelf = SHELVES.includes(body.shelf) ? body.shelf : 'reading';
         if (!query) return json({ error: 'Type a book title' }, 400);
         if (s.books.length >= 300) return json({ error: 'Shelf is full' }, 400);
+        const q = await quota(env), info = quotaInfo(q);
+        if (!info.left) return json({ error: `All ${RPD} Gemini requests for today are used. They reset at midnight Pacific time.`, quota: info }, 429);
+        if (info.waitSec) return json({ error: `Gemini allows ${RPM} requests a minute. Try again in ${info.waitSec}s.`, quota: info }, 429);
+        q.used++; q.recent.push(Date.now());
+        await env.SHELF.put('quota', JSON.stringify(q));   // count before calling, so failed calls are counted too
         const g = await askGemini(env, query);
-        if (!g.found || !str(g.title, 80)) return json({ error: 'Gemini could not identify that book. Try adding the author.' }, 404);
-        const book = toBook(g, s.books);
-        const dup = s.books.find(b => b.t.toLowerCase() === book.t.toLowerCase() && b.au.toLowerCase() === book.au.toLowerCase());
-        if (dup) return json({ error: `“${dup.t}” is already on the shelf.` }, 409);
-        s.books.push(book); s.assign[book.id] = shelf;
-        return json({ book, state: await saveState(env, s) });
+        const added = [], skipped = [];
+        for (const e of (Array.isArray(g.books) ? g.books : []).slice(0, 8)) {
+          if (!e.found || !str(e.author, 80)) { skipped.push(`${str(e.title, 80) || 'one title'} (not found)`); continue; }
+          const book = toBook(e, s.books);
+          if (s.books.some(b => b.t.toLowerCase() === book.t.toLowerCase() && b.au.toLowerCase() === book.au.toLowerCase())) { skipped.push(`${book.t} (already on the shelf)`); continue; }
+          s.books.push(book); s.assign[book.id] = shelf; added.push(book);
+        }
+        const out = { added, skipped, quota: quotaInfo(q) };
+        if (!added.length) return json({ ...out, error: skipped.length ? 'Nothing added: ' + skipped.join(', ') + '. Try adding the author.' : 'Gemini returned no books.' }, 404);
+        return json({ ...out, state: await saveState(env, s) });
       }
       const del = pathname.match(/^\/books\/([\w-]{1,64})$/);
       if (req.method === 'DELETE' && del) {
