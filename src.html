@@ -652,7 +652,7 @@ async function api(method,path,body){
   return j;
 }
 function applyServer(s){
-  if(!s||!Array.isArray(s.books)||s.v===serverV)return;
+  if(!s||!Array.isArray(s.books)||!s.v||s.v===serverV)return; // v=0: nothing shared yet, keep this device's shelves
   if(isOpen||moving){pendingState=s;return;}
   pendingState=null;serverV=s.v;
   const ids=new Set(s.books.map(b=>b.id));
