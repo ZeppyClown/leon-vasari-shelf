@@ -675,7 +675,7 @@ function finishMove(){
 }
 
 /* sync: one shared shelf on every device, via the Cloudflare Worker in /worker */
-const API='';
+const API='https://leon-vasari-shelf.zeppyclown.workers.dev';
 let pw='';try{pw=localStorage.getItem(PW_KEY)||'';}catch{}
 let serverV=-1, pendingState=null, panelOpen=false, busy=false, toastAnim=null;
 const toastEl=$('.toast');
