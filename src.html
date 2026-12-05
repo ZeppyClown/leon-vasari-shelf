@@ -72,7 +72,7 @@ a{color:var(--ink);text-decoration:none}
 .art-sp .badge{font-size:1.9em}
 .art-cv{font-size:calc(var(--d)*.05);display:flex;flex-direction:column;padding:1.7em 1.5em 1.3em}
 .art-cv small{font-family:var(--sans);font-weight:600;font-size:.62em;letter-spacing:.24em;text-align:center;text-transform:uppercase}
-.art-cv h3{font-family:var(--serif);font-weight:400;font-size:3.6em;line-height:.88;letter-spacing:-.02em;text-transform:uppercase;color:var(--ac,var(--cobalt));text-align:center;margin:.3em 0 .25em;overflow-wrap:anywhere}
+.art-cv h3{font-family:var(--serif);font-weight:400;font-size:3.6em;line-height:.88;letter-spacing:-.02em;text-transform:uppercase;color:var(--ac,var(--cobalt));text-align:center;margin:.3em 0 .25em;overflow-wrap:break-word;hyphens:none}
 .art-cv svg{width:100%;flex:1;min-height:0}
 .art-cv footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.6em;font-family:var(--sans);font-weight:600;font-size:.56em;letter-spacing:.16em;text-transform:uppercase}
 .art-cv .badge{font-size:2em}
@@ -173,7 +173,7 @@ a{color:var(--ink);text-decoration:none}
   .pg{gap:.55em}
 }
 .psub{white-space:normal;line-height:1.35}
-.ptitle,.pg .psyn,.pcred{overflow-wrap:anywhere}
+.ptitle,.pg .psyn,.pcred{overflow-wrap:break-word}
 .cvin>.lbl{white-space:normal;text-align:center;overflow-wrap:anywhere;max-width:100%}
 /* review summary inside the book */
 .prev{display:flex;flex-direction:column;gap:.35em;border-top:1px solid rgba(20,20,20,.25);padding-top:.6em}
@@ -294,6 +294,8 @@ body.modal .cursor{visibility:hidden!important}
     <span class="lbl" style="color:var(--muted)">Gemini finds the details</span>
     <label class="lbl" for="aq">One or more titles (one Gemini request)</label>
     <input id="aq" autocomplete="off" maxlength="600" placeholder="e.g. Atomic Habits; Deep Work; Sapiens">
+    <label class="lbl" for="aa">Author (optional)</label>
+    <input id="aa" autocomplete="off" maxlength="120" placeholder="e.g. James Clear">
     <span class="lbl" id="ashl" style="margin-top:6px">Shelf</span>
     <div class="ashelf" role="radiogroup" aria-labelledby="ashl"></div>
     <button type="button" class="box lbl apk" hidden></button>
@@ -389,7 +391,7 @@ const MOTIF={
 function genArt(f){
   const [a,b]=f.pal||['#1F3FB0','#C8432B'], svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(MOTIF[f.motif]||MOTIF.sun)(a,b)}</svg>`;
   const t=esc(f.t), surname=esc((f.au||'').split(/\s*(?:,|&| and )\s*/)[0].split(' ').pop().toUpperCase());
-  const spf=Math.min(3.6,58/Math.max(1,f.t.length)).toFixed(2), cvf=f.t.length>18?Math.max(1.9,3.6*18/f.t.length).toFixed(2):3.6;
+  const spf=Math.min(3.6,58/Math.max(1,f.t.length)).toFixed(2), longest=Math.max(...f.t.split(/\s+/).map(w=>w.length)), cvf=Math.min(3.6,f.t.length>18?3.6*18/f.t.length:3.6,15.5/(.66*longest)).toFixed(2); // longest word must fit on one line
   return {sp:`<div class="art art-sp" style="--ac:${a}">${svg}<b style="font-size:${spf}em">${t}</b><span>${surname}</span><i class="badge">BOOK</i></div>`,
     cv:`<div class="art art-cv" style="--ac:${a}"><small>${esc(f.au)}</small><h3 style="font-size:${cvf}em">${t}</h3>${svg}<footer><span>${esc(f.g)}</span><i class="badge">BOOK</i></footer></div>`};
 }
@@ -833,7 +835,7 @@ $('.acancel').addEventListener('click',closePanel);
 addp.addEventListener('pointerdown',e=>{if(e.target===addp)closePanel();});
 addf.addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!API)return;
-  const q=aq.value.trim();
+  const au=$('#aa').value.trim(), q=aq.value.trim()&&(aq.value.trim()+(au?` (author: ${au})`:''));
   if(!pw){if(!apwi.value){say('Enter your shelf password.',1);apwi.focus();return;}pw=apwi.value;}
   busy=true;asub.disabled=true;
   try{
@@ -844,9 +846,9 @@ addf.addEventListener('submit',async e=>{
     }
     if(!q){say('Type a book title.',1);aq.focus();return;}
     const t0=performance.now(), tick=()=>say(`Gemini is finding your book${q.includes(';')||q.includes(',')?'s':''}… ${Math.round((performance.now()-t0)/1000)}s`);
-    tick();const timer=setInterval(tick,1000);aload.hidden=false;aq.disabled=true;asub.textContent='Adding…';
+    tick();const timer=setInterval(tick,1000);aload.hidden=false;aq.disabled=true;$('#aa').disabled=true;asub.textContent='Adding…';
     const bar=aload.firstChild.animate([{transform:'translateX(-100%)'},{transform:'translateX(250%)'}],{duration:1300,iterations:Infinity,easing:'cubic-bezier(.45,0,.55,1)'});
-    let res;try{res=await api('POST','/books',{query:q,shelf:addShelf});}finally{clearInterval(timer);bar.cancel();aload.hidden=true;aq.disabled=false;asub.textContent='Add with Gemini';}
+    let res;try{res=await api('POST','/books',{query:q,shelf:addShelf});$('#aa').value='';}finally{clearInterval(timer);bar.cancel();aload.hidden=true;aq.disabled=false;$('#aa').disabled=false;asub.textContent='Add with Gemini';}
     const {added,skipped,state,quota}=res;setQuota(quota);
     const book=added[0];
     applyServer(state);
