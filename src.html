@@ -10,7 +10,7 @@
   --paper:#EDEBE6;--sheet:#F4F2ED;--ink:#141414;--muted:#6D6A63;--cobalt:#1F3FB0;
   --rule:rgba(20,20,20,.9);--ease:cubic-bezier(.2,.8,.2,1);
   --H:min(46vh,31vw);
-  --sans:"Inter Tight","Noto Sans JP",system-ui,sans-serif;
+  --sans:"Inter Tight",system-ui,sans-serif;
   --serif:"Newsreader",Georgia,serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -31,8 +31,7 @@ a{color:var(--ink);text-decoration:none}
 .top .back{justify-self:start}
 .top .career{justify-self:end}
 .logo{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--cobalt)}
-.logo .cn{font-family:"Noto Serif SC",serif;font-weight:700;font-size:22px;letter-spacing:.04em;line-height:1}
-.logo .en{font-family:var(--sans);font-weight:600;font-size:9px;letter-spacing:.34em;padding-left:.34em;line-height:1}
+.logo .en{font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.34em;padding-left:.34em;line-height:1}
 
 /* tabs */
 .tabs{position:fixed;left:50%;top:calc(50% - var(--H)/2 - 86px);transform:translateX(-50%);display:flex;z-index:20}
@@ -117,8 +116,8 @@ a{color:var(--ink);text-decoration:none}
 .pg{background:linear-gradient(90deg,rgba(20,16,10,.18),rgba(20,16,10,0) 9%),var(--sheet);box-shadow:inset -1px 0 0 rgba(20,20,20,.14),0 30px 60px -28px rgba(20,16,10,.55);padding:2.4em 2em 2em 2.8em;display:flex;flex-direction:column;justify-content:center;gap:.85em;transform:rotateY(90deg) translateZ(calc(var(--ws)/2 - 3px));color:var(--ink);text-align:left}
 .cvin{background:linear-gradient(270deg,rgba(20,16,10,.2),rgba(20,16,10,0) 10%),#E8E4DA;box-shadow:inset 1px 0 0 rgba(20,20,20,.14),0 30px 60px -28px rgba(20,16,10,.55);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2.6em 0 2.4em;color:var(--cobalt)}
 .cvin .lbl{font-size:.72em}
-.cvin-kj{writing-mode:vertical-rl;font-family:"Noto Sans JP",serif;font-weight:500;font-size:2.9em;letter-spacing:.28em;color:var(--ink)}
-.cvin-logo{font-family:"Noto Serif SC",serif;font-weight:700;font-size:1.2em;letter-spacing:.04em}
+.cvin-kj{font-family:var(--serif);font-weight:400;font-size:4.2em;letter-spacing:-.01em;line-height:1;color:var(--ink)}
+.cvin-logo{font-family:var(--sans);font-weight:600;font-size:.8em;letter-spacing:.34em;text-transform:uppercase}
 .pg{font-size:calc(var(--d)*.039);gap:.65em}
 .pg .pm{flex-shrink:0}
 .pg .lbl{font-size:.74em}
@@ -128,7 +127,7 @@ a{color:var(--ink);text-decoration:none}
 .ptitle{font-family:var(--serif);font-weight:400;font-size:2.7em;line-height:1;letter-spacing:-.025em;padding-bottom:.08em}
 .pmeta{color:var(--muted)}
 .psyn{font-family:var(--serif);font-weight:400;font-size:1.12em;line-height:1.35}
-.pcred{font-family:var(--serif),"Noto Sans JP";font-style:italic;font-size:.9em;color:var(--muted);line-height:1.3}
+.pcred{font-family:var(--serif);font-style:italic;font-size:.9em;color:var(--muted);line-height:1.3}
 .pm>.pbtns{display:flex;gap:.6em;flex-wrap:wrap;margin-top:.4em}
 .pg .box{height:2.6em;padding:0 1.1em}
 .pm>.pmove{display:flex;flex-direction:column;align-items:flex-start;gap:.5em;margin-top:.25em}
@@ -145,7 +144,7 @@ a{color:var(--ink);text-decoration:none}
 @media (max-width:767px){
   :root{--H:min(60vw,40svh)}
   .top{height:64px;padding:0 16px;background:#E3DED4}
-  .logo .cn{font-size:17px}.logo .en{font-size:7.5px}
+  .logo .en{font-size:12px}
   .lbl{font-size:9px}
   .top .career{display:none}
   .tabs{top:calc(50% - var(--H)/2 - 70px)}
@@ -158,7 +157,7 @@ a{color:var(--ink);text-decoration:none}
   .bk{font-size:calc(var(--d)*.064)}
   .cvin{justify-content:flex-start;align-items:stretch;gap:.7em;padding:2.1em 1.5em 1.7em 1.7em;text-align:left}
   .cvin>.lbl,.cvin-logo{align-self:center}
-  .cvin-kj{writing-mode:horizontal-tb;font-size:1.5em;letter-spacing:.12em;align-self:center}
+  .cvin-kj{display:none}
   .cvin-logo{margin-top:auto;font-size:1em}
   .cvin-txt{display:flex;flex-direction:column;gap:.55em;color:var(--ink)}
   .pg{padding:2.1em 1.5em 1.7em 1.7em;gap:.65em}
@@ -173,7 +172,6 @@ a{color:var(--ink);text-decoration:none}
   .pg .move-options .box{padding:.4em .65em;min-height:2.1em}
   .pg{gap:.55em}
 }
-.cvin-kj{text-orientation:upright}
 .psub{white-space:normal;line-height:1.35}
 .ptitle,.pg .psyn,.pcred{overflow-wrap:anywhere}
 .cvin>.lbl{white-space:normal;text-align:center;overflow-wrap:anywhere;max-width:100%}
@@ -207,7 +205,7 @@ a{color:var(--ink);text-decoration:none}
   :root{--H:min(40vh,31vw)}
   .top{height:44px;padding:0 20px;background:#E3DED4}
   .pg .box{height:auto;font-size:6.5px;min-height:17px;padding:0 6px}.pg .move-options .box{min-height:17px}
-  .logo{gap:3px}.logo .cn{font-size:16px}.logo .en{font-size:7px}
+  .logo .en{font-size:11px}
   .top .career,.foot{display:none}
   .tabs{top:50px}
   .tabs button,.tabs .ind{height:28px}
@@ -243,14 +241,14 @@ body.modal .cursor{visibility:hidden!important}
 <div class="grain"></div>
 
 <header class="top">
-  <a class="box lbl back" href="#">Back / 戻る</a>
-  <div class="logo"><span class="cn">莱昂·瓦萨里</span><span class="en">LEON VASARI</span></div>
-  <span class="lbl career">Career 1958年〜1989年</span>
+  <a class="box lbl back" href="#">Back</a>
+  <div class="logo"><span class="en">LEON VASARI</span></div>
+  <span class="lbl career">Career 1958–1989</span>
 </header>
 
 <nav class="tabs" aria-label="Sections">
   <span class="ind"></span>
-  <button class="lbl" data-dec="all">All / すべて</button>
+  <button class="lbl" data-dec="all">All</button>
   <button class="lbl" data-dec="read">Read</button>
   <button class="lbl" data-dec="rec">Recommended</button>
   <button class="lbl" data-dec="reading">Reading</button>
@@ -277,14 +275,14 @@ body.modal .cursor{visibility:hidden!important}
 </footer>
 
 <div id="bookParts" hidden>
-  <div class="bk cvin" aria-hidden="true"><span class="lbl">A Leon Vasari Film</span><span class="cvin-kj"></span><div class="cvin-txt"></div><span class="cvin-logo">莱昂·瓦萨里</span></div>
+  <div class="bk cvin" aria-hidden="true"><span class="lbl">A Leon Vasari Film</span><span class="cvin-kj"></span><div class="cvin-txt"></div><span class="cvin-logo">Leon Vasari</span></div>
   <div class="bk pg" role="dialog" aria-modal="true" aria-label="Book details">
     <div class="pm"><span class="lbl psub"></span></div>
     <div class="pm"><h2 class="ptitle"></h2></div>
     <div class="pm"><span class="lbl pmeta"></span></div>
     <div class="pm"><p class="psyn"></p></div>
-    <div class="pm"><p class="pcred">Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span></p></div>
-    <div class="pm"><div class="pbtns"><button class="box lbl watch">Watch the film / 映画を見る</button><button class="box lbl wrev">Review / 感想</button><button class="box lbl pclose">Close / 閉じる</button></div></div>
+    <div class="pm"><p class="pcred">Written and directed by Leon Vasari.</p></div>
+    <div class="pm"><div class="pbtns"><button class="box lbl watch">Watch the film</button><button class="box lbl wrev">Review</button><button class="box lbl pclose">Close</button></div></div>
     <div class="pm"><div class="pmove"><span class="lbl">Move to</span><div class="move-options" role="group" aria-label="Move to shelf"></div></div></div>
     <div class="pm"><div class="prev" hidden><span class="stars"></span><span class="lbl rdate"></span><span class="take"></span></div></div>
   </div>
@@ -293,7 +291,7 @@ body.modal .cursor{visibility:hidden!important}
 <div class="addp" role="dialog" aria-modal="true" aria-labelledby="addh" hidden>
   <form class="addf" novalidate>
     <h2 id="addh">Add a book</h2>
-    <span class="lbl" style="color:var(--muted)">Gemini finds the details / 本を追加</span>
+    <span class="lbl" style="color:var(--muted)">Gemini finds the details</span>
     <label class="lbl" for="aq">One or more titles (one Gemini request)</label>
     <input id="aq" autocomplete="off" maxlength="600" placeholder="e.g. Atomic Habits; Deep Work; Sapiens">
     <span class="lbl" id="ashl" style="margin-top:6px">Shelf</span>
@@ -303,7 +301,7 @@ body.modal .cursor{visibility:hidden!important}
     <div class="aload" hidden><i></i></div>
     <p class="amsg" aria-live="polite"></p>
     <p class="aquota lbl" style="color:var(--muted)"></p>
-    <div class="abtns"><button type="submit" class="box lbl watch asub">Add with Gemini</button><button type="button" class="box lbl acancel">Cancel / 閉じる</button></div>
+    <div class="abtns"><button type="submit" class="box lbl watch asub">Add with Gemini</button><button type="button" class="box lbl acancel">Cancel</button></div>
     <button type="button" class="box lbl restore" hidden></button>
   </form>
 </div>
@@ -324,12 +322,12 @@ body.modal .cursor{visibility:hidden!important}
     <label class="lbl" for="rq">Favourite quote or passage</label>
     <textarea id="rq" rows="2" maxlength="500"></textarea>
     <p class="amsg rmsg" aria-live="polite"></p>
-    <div class="abtns"><button type="submit" class="box lbl watch rsave">Save review</button><button type="button" class="box lbl rcancel">Cancel / 閉じる</button><button type="button" class="box lbl rdel" hidden>Delete review</button></div>
+    <div class="abtns"><button type="submit" class="box lbl watch rsave">Save review</button><button type="button" class="box lbl rcancel">Cancel</button><button type="button" class="box lbl rdel" hidden>Delete review</button></div>
   </form>
 </div>
 <div class="toast" role="status"></div>
 
-<div class="cursor"><div class="ring"></div><div class="dot"></div><div class="cl"><span>OPEN</span><span>開く</span></div></div>
+<div class="cursor"><div class="ring"></div><div class="dot"></div><div class="cl"><span>OPEN</span></div></div>
 
 <script>
 (()=>{
@@ -354,20 +352,20 @@ const CROP={
  'spine-war':['spines',2236,31,189,1089],'cover-war':['covers',913,1579,343,676],
  'spine-door':['spines',2462,31,188,1089],'cover-door':['covers',1331,1579,344,677]
 };
-const F_=(id,t,ro,kj,y,g,m,syn)=>({id,t,ro,kj,y,g,m,syn});
+const F_=(id,t,y,g,m,syn)=>({id,t,y,g,m,syn});
 const FILMS=[
- F_('valley','The Silent Valley','SHIZUKANA TANI','静かな谷',1958,'Drama',104,'A schoolteacher returns to the mountain village that exiled her father, and finds the valley has kept every one of its secrets.'),
- F_('bluehour','The Blue Hour','AO NO TOKI','青の刻',1962,'Romance',97,'Over one long evening in a harbour town, a widow and a stranger trade small lies until the light runs out.'),
- F_('river','River of Salt','SHIO NO KAWA','塩の川',1964,'Drama',121,'Two brothers drag a salt barge downriver to a city that no longer wants anything they carry.'),
- F_('summer','The Last Summer','SAIGO NO NATSU','最後の夏',1966,'Drama',109,'The summer before the dam floods their village, three friends set fire to everything they cannot take with them.'),
- F_('green','The Green Road','MIDORI NO MICHI','緑の道',1969,'Mystery',101,'A surveyor mapping a forest road keeps finding the same footprints, always one day ahead of him.'),
- F_('noon','Noon in Ashes','HAI NO SHOGO','灰の正午',1971,'Western',112,'A rider crosses a white desert to settle an old debt, and learns too late who sent him.'),
- F_('observer','The Observer','KANSATSUSHA','観察者',1973,'Thriller',96,'A night watchman begins to suspect that the building he guards has started watching him back.'),
- F_('birds','The Fallen Birds','OCHITA TORI','落ちた鳥',1975,'Drama',118,'When the birds stop singing over a frontier town, the mayor’s daughter is the only one who goes looking for the reason.'),
- F_('storm','Light in the Storm','ARASHI NO HI','嵐の灯',1978,'Drama',127,'A lighthouse keeper and his son wait out a three-day storm with a shipwrecked sailor who will not give his name.'),
- F_('tide','The Long Tide','NAGAI SHIO','長い潮',1981,'Drama',99,'A fisherman’s wife counts the tides on the harbour wall while her husband’s boat fails to come home.'),
- F_('war','A Quiet War','SHIZUKANA SENSO','静かな戦争',1985,'Comedy',103,'Two neighbours fight a silent war over a garden wall for thirty years, and neither will say how it began.'),
- F_('door','Red Door','AKAI TOBIRA','赤い扉',1989,'Thriller',114,'A projectionist follows a reel of unknown film through the corridors of a cinema on its final night.')
+ F_('valley','The Silent Valley',1958,'Drama',104,'A schoolteacher returns to the mountain village that exiled her father, and finds the valley has kept every one of its secrets.'),
+ F_('bluehour','The Blue Hour',1962,'Romance',97,'Over one long evening in a harbour town, a widow and a stranger trade small lies until the light runs out.'),
+ F_('river','River of Salt',1964,'Drama',121,'Two brothers drag a salt barge downriver to a city that no longer wants anything they carry.'),
+ F_('summer','The Last Summer',1966,'Drama',109,'The summer before the dam floods their village, three friends set fire to everything they cannot take with them.'),
+ F_('green','The Green Road',1969,'Mystery',101,'A surveyor mapping a forest road keeps finding the same footprints, always one day ahead of him.'),
+ F_('noon','Noon in Ashes',1971,'Western',112,'A rider crosses a white desert to settle an old debt, and learns too late who sent him.'),
+ F_('observer','The Observer',1973,'Thriller',96,'A night watchman begins to suspect that the building he guards has started watching him back.'),
+ F_('birds','The Fallen Birds',1975,'Drama',118,'When the birds stop singing over a frontier town, the mayor’s daughter is the only one who goes looking for the reason.'),
+ F_('storm','Light in the Storm',1978,'Drama',127,'A lighthouse keeper and his son wait out a three-day storm with a shipwrecked sailor who will not give his name.'),
+ F_('tide','The Long Tide',1981,'Drama',99,'A fisherman’s wife counts the tides on the harbour wall while her husband’s boat fails to come home.'),
+ F_('war','A Quiet War',1985,'Comedy',103,'Two neighbours fight a silent war over a garden wall for thirty years, and neither will say how it began.'),
+ F_('door','Red Door',1989,'Thriller',114,'A projectionist follows a reel of unknown film through the corridors of a cinema on its final night.')
 ];
 const SEC=f=>f.y<1970?'read':f.y<1980?'rec':'reading';
 const N=12;
@@ -375,8 +373,8 @@ const ILL='<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-h
 const ART={lecture:{
   sp:'<div class="art art-sp">'+ILL+'<b>The Last Lecture</b><span>PAUSCH</span><i class="badge">BOOK</i></div>',
   cv:'<div class="art art-cv"><small>Randy Pausch</small><h3>The Last<br>Lecture</h3>'+ILL+'<footer><span>with Jeffrey Zaslow</span><i class="badge">BOOK</i></footer></div>'}};
-FILMS.push({id:'lecture',art:'lecture',by:'A book by Randy Pausch',t:'The Last Lecture',ro:'SAIGO NO JUGYO',kj:'最後の授業',y:2008,g:'Memoir',len:'206 pages',syn:'Facing a terminal diagnosis, a beloved professor shares stories of childhood dreams, family, and the lessons that give a life meaning.',
-  cr:'Written by Randy Pausch with Jeffrey Zaslow, from his 2007 lecture at Carnegie Mellon, “Really Achieving Your Childhood Dreams.”',cta:'Watch the lecture / 講義を見る',url:'https://youtu.be/ji5_MqicxSo?is=cqsN6IfDPdvuz3Zz'});
+FILMS.push({id:'lecture',art:'lecture',by:'A book by Randy Pausch',t:'The Last Lecture',au:'Randy Pausch',y:2008,g:'Memoir',len:'206 pages',syn:'Facing a terminal diagnosis, a beloved professor shares stories of childhood dreams, family, and the lessons that give a life meaning.',
+  cr:'Written by Randy Pausch with Jeffrey Zaslow, from his 2007 lecture at Carnegie Mellon, “Really Achieving Your Childhood Dreams.”',cta:'Watch the lecture',url:'https://youtu.be/ji5_MqicxSo?is=cqsN6IfDPdvuz3Zz'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const MOTIF={
   sun:(a,b)=>`<circle cx="50" cy="44" r="30" fill="${a}"/><g fill="#E6DBC4"><rect x="14" y="52" width="72" height="2.4"/><rect x="14" y="58" width="72" height="2.4"/><rect x="14" y="64" width="72" height="2.4"/></g><rect y="74" width="100" height="26" fill="${b}"/>`,
@@ -533,7 +531,7 @@ function swapLine(mask,text,dir,instant){
 }
 function setActive(i,dir,instant){
   active=i;const f=FILMS[i];if(f===undefined){cmT.replaceChildren();cmS.replaceChildren();cmY.replaceChildren();moveInd();return;}
-  swapLine(cmT,f.t,dir,instant);swapLine(cmS,`${f.ro} / ${f.kj}`,dir,instant);swapLine(cmY,String(f.y),dir,instant);
+  swapLine(cmT,f.t,dir,instant);swapLine(cmS,f.au||f.g,dir,instant);swapLine(cmY,String(f.y),dir,instant);
   moveInd();
 }
 
@@ -659,16 +657,15 @@ function openBook(){
       api('DELETE','/books/'+encodeURIComponent(f.id)).then(s=>{applyServer(s);toast(`Removed “${f.t}”.`);},err=>toast('Not removed: '+err.message));});
     options.append(button);
   }
-  showReview(f);$('.wrev').style.display=API?'':'none';$('.wrev').textContent=NOTES[f.id]?'Edit review / 感想':'Write review / 感想';
+  showReview(f);$('.wrev').style.display=API?'':'none';$('.wrev').textContent=NOTES[f.id]?'Edit review':'Write review';
   $('.watch').style.display=f.url?'':'none';
-  $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||(f.m?f.m+' min':'Book')}`;
-  $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span>';
-  {const [en,jp]=(f.cta||'Watch the film / 映画を見る').split(' / ');$('.watch').innerHTML=en+' / <span style="white-space:nowrap">'+jp+'</span>';}bookFilm=f;
-  $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';
+  $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari.';
+  $('.watch').textContent=(f.cta||'Watch the film').split(' / ')[0];bookFilm=f;
+  $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';pms[0].style.display='none';
   $('.psyn').textContent=f.syn;
-  {const k=$('.cvin-kj');k.textContent=f.kj;k.style.fontSize='';const n=[...f.kj].length;const m=VW<768?8:6;if(n>m)k.style.fontSize=(VW<768?1.5:2.9)*m/n+'em';}
+  $('.cvin-kj').textContent=f.y;
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   bookTape=tp;isOpen=true;openAt=performance.now();bookTarget=1;
   tp.el.append(cvin,pg);tp.el.style.willChange='auto';shelf.style.zIndex=36;shelf.classList.add('book-open');
@@ -896,7 +893,7 @@ async function saveReview(note){
   try{
     const s=await api('PUT','/notes',{id:revFilm.id,note});
     if(s.v===serverV+1){serverV=s.v;NOTES=s.notes||{};try{localStorage.setItem(NOTES_KEY,JSON.stringify(NOTES));}catch{}}else applyServer(s);
-    if(isOpen&&bookFilm===revFilm){showReview(revFilm);$('.wrev').textContent=NOTES[revFilm.id]?'Edit review / 感想':'Write review / 感想';}
+    if(isOpen&&bookFilm===revFilm){showReview(revFilm);$('.wrev').textContent=NOTES[revFilm.id]?'Edit review':'Write review';}
     busy=false;closeReview();toast(note?'Review saved.':'Review deleted.');
   }catch(err){rmsg.textContent=err.message;rmsg.classList.add('err');}
   finally{busy=false;$('.rsave').disabled=false;}

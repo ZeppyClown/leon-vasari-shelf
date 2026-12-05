@@ -11,8 +11,6 @@ Rules:
 - pages: typical print page count (integer).
 - synopsis: one sentence, at most 170 characters, no spoilers, in the calm tone of a museum caption.
 - credit: one sentence naming author and any co-author or origin (e.g. based on a lecture).
-- japanese: the title of the published Japanese edition if one exists, otherwise a natural short Japanese translation (kanji/kana).
-- romaji: that Japanese title in Hepburn romaji, UPPERCASE.
 - link: an official https URL strongly associated with the book (author talk on YouTube or the publisher/author page) only if you are certain it exists, otherwise "".
 - accent and accent2: two hex colours that evoke the book's real cover, legible on cream paper (#E6DBC4); accent darker.
 - motif: the simple shape that best evokes the book.`;
@@ -22,11 +20,10 @@ const BOOK = {
   properties: {
     found: { type: 'BOOLEAN' }, title: { type: 'STRING' }, author: { type: 'STRING' },
     year: { type: 'INTEGER' }, genre: { type: 'STRING' }, pages: { type: 'INTEGER' },
-    synopsis: { type: 'STRING' }, credit: { type: 'STRING' }, japanese: { type: 'STRING' },
-    romaji: { type: 'STRING' }, link: { type: 'STRING' },
+    synopsis: { type: 'STRING' }, credit: { type: 'STRING' }, link: { type: 'STRING' },
     accent: { type: 'STRING' }, accent2: { type: 'STRING' }, motif: { type: 'STRING', enum: MOTIFS },
   },
-  required: ['found', 'title', 'author', 'year', 'genre', 'pages', 'synopsis', 'credit', 'japanese', 'romaji', 'link', 'accent', 'accent2', 'motif'],
+  required: ['found', 'title', 'author', 'year', 'genre', 'pages', 'synopsis', 'credit', 'link', 'accent', 'accent2', 'motif'],
 };
 const SCHEMA = { type: 'OBJECT', properties: { books: { type: 'ARRAY', items: BOOK } }, required: ['books'] };
 
@@ -121,8 +118,8 @@ function toBook(g, books) {
   return {
     id, t, au, by: 'A book by ' + au, y, g: str(g.genre, 24) || 'Book', len: pages ? pages + ' pages' : '',
     syn: str(g.synopsis, 220), cr: str(g.credit, 220) || `Written by ${au}.`,
-    kj: str(g.japanese, 24), ro: str(g.romaji, 40).toUpperCase(), url,
-    cta: url ? (yt ? 'Watch the talk / 講演を見る' : 'Read more / 詳しく見る') : '',
+    url,
+    cta: url ? (yt ? 'Watch the talk' : 'Read more') : '',
     pal: [hex(g.accent, '#1F3FB0'), hex(g.accent2, '#C8432B')],
     motif: MOTIFS.includes(g.motif) ? g.motif : 'sun',
   };
