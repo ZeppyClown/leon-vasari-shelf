@@ -216,6 +216,15 @@ a{color:var(--ink);text-decoration:none}
 .rstars button[aria-checked=false]{color:rgba(20,20,20,.25)}
 .rprompt{font:400 12.5px/1.35 var(--sans);color:var(--muted);margin-top:-4px}
 .restore[hidden],.rdel[hidden]{display:none}
+/* subtitles and over-full pages */
+.psubt{display:block;font-size:.42em;line-height:1.25;letter-spacing:0;margin-top:.35em;color:var(--muted);font-style:italic}
+.pg{justify-content:safe center}
+.pg,.cvin{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.pg::-webkit-scrollbar,.cvin::-webkit-scrollbar{display:none}
+@media (max-width:767px){
+  .pm>.pbtns{flex-direction:row;flex-wrap:wrap}
+  .cvin{justify-content:flex-start}
+}
 /* add-book panel + toast */
 .addf .box{height:auto;min-height:40px;padding:0 14px}
 @media (max-width:767px){
@@ -414,8 +423,8 @@ const MOTIF={
 };
 function genArt(f){
   const [a,b]=f.pal||['#1F3FB0','#C8432B'], svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(MOTIF[f.motif]||MOTIF.sun)(a,b)}</svg>`;
-  const t=esc(f.t), surname=esc((f.au||'').split(/\s*(?:,|&| and )\s*/)[0].split(' ').pop().toUpperCase());
-  const spf=Math.min(3.6,58/Math.max(1,f.t.length)).toFixed(2), longest=Math.max(...f.t.split(/\s+/).map(w=>w.length)), cvf=Math.min(3.6,f.t.length>18?3.6*18/f.t.length:3.6,15.5/(.66*longest)).toFixed(2); // longest word must fit on one line
+  const main=f.t.split(/:\s| — | - /)[0], t=esc(main), surname=esc((f.au||'').split(/\s*(?:,|&| and )\s*/)[0].split(' ').pop().toUpperCase());
+  const spf=Math.min(3.6,58/Math.max(1,main.length)).toFixed(2), longest=Math.max(...main.split(/\s+/).map(w=>w.length)), cvf=Math.min(3.6,main.length>18?3.6*18/main.length:3.6,15.5/(.66*longest)).toFixed(2); // longest word must fit on one line
   return {sp:`<div class="art art-sp" style="--ac:${a}">${svg}<b style="font-size:${spf}em">${t}</b><span>${surname}</span><i class="badge">BOOK</i></div>`,
     cv:`<div class="art art-cv" style="--ac:${a}"><small>${esc(f.au)}</small><h3 style="font-size:${cvf}em">${t}</h3>${svg}<footer><span>${esc(f.g)}</span><i class="badge">BOOK</i></footer></div>`};
 }
@@ -557,7 +566,7 @@ function swapLine(mask,text,dir,instant){
 }
 function setActive(i,dir,instant){
   active=i;const f=FILMS[i];if(f===undefined){cmT.replaceChildren();cmS.replaceChildren();cmY.replaceChildren();moveInd();return;}
-  swapLine(cmT,f.t,dir,instant);swapLine(cmS,f.au||f.g,dir,instant);swapLine(cmY,String(f.y),dir,instant);
+  swapLine(cmT,f.t.split(/:\s| — | - /)[0],dir,instant);swapLine(cmS,f.au||f.g,dir,instant);swapLine(cmY,String(f.y),dir,instant);
   moveInd();
 }
 
@@ -685,7 +694,8 @@ function openBook(){
   }
   showReview(f);$('.wrev').style.display=API?'':'none';$('.wrev').textContent=NOTES[f.id]?'Edit review':'Write review';
   $('.watch').style.display=f.url?'':'none';
-  $('.ptitle').textContent=f.t;
+  {const [main,...rest]=f.t.split(/:\s| — | - /), pt=$('.ptitle');pt.textContent=main;
+   if(rest.length){const sub=document.createElement('span');sub.className='psubt';sub.textContent=rest.join(': ');pt.append(sub);}}
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||(f.m?f.m+' min':'Book')}`;
   $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari.';
   $('.watch').textContent=(f.cta||'Watch the film').split(' / ')[0];bookFilm=f;
@@ -754,7 +764,7 @@ function toast(msg){
   toastAnim=toastEl.animate([{transform:'translate(-50%,calc(100% + 90px))'},{transform:'translate(-50%,0)',offset:.12},{transform:'translate(-50%,0)',offset:.88},{transform:'translate(-50%,calc(100% + 90px))'}],{duration:reduced?3000:4200,easing:EASE});
 }
 async function api(method,path,body){
-  let r;try{r=await fetch(API+path,{method,cache:'no-store',signal:AbortSignal.timeout(path==='/books'?45000:15000),headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});}catch(e){throw new Error(e.name==='TimeoutError'?'The server took too long. Check your connection and try again.':'Can’t reach the shelf server. Check your connection.');}
+  let r;try{r=await fetch(API+path,{method,cache:'no-store',signal:AbortSignal.timeout(path==='/books'?90000:15000),headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});}catch(e){throw new Error(e.name==='TimeoutError'?'The server took too long. Check your connection and try again.':'Can’t reach the shelf server. Check your connection.');}
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&method!=='GET'){pw='';try{localStorage.removeItem(PW_KEY);}catch{}}
   if(!r.ok)throw Object.assign(new Error(j.error||'Server error '+r.status),{status:r.status,data:j});

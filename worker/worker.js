@@ -4,7 +4,7 @@ const MOTIFS = ['sun', 'waves', 'mountain', 'rings', 'stripes', 'moon', 'tree', 
 
 const SYSTEM = `You catalogue real, published books for a personal bookshelf website.
 The user may name one book or several (separated by commas, semicolons, "and" or new lines). Return one entry in "books" per requested book, in the order given, at most 8.
-For each, identify the real book and return accurate facts. If you cannot confidently identify one, set found=false for that entry, put the user's words in title and leave the other fields empty.
+For each, identify the real book and return accurate facts. Use Google Search to confirm details, especially for recent books. If you still cannot identify one, set found=false for that entry, put the user's words in title and leave the other fields empty.
 Rules:
 - title: the official English title. author: primary author(s) as printed.
 - year: first publication year. genre: one or two words (e.g. "Memoir", "Self-help", "Literary fiction").
@@ -89,17 +89,20 @@ async function verifyLogin(env, body, allowed) {
   if (!ok) throw new Error('Passkey signature did not match');
 }
 
-async function askGemini(env, query) {
+// Google Search grounding lets Gemini find books newer than its training data; plain call is the fallback.
+async function askGemini(env, query, search = true) {
   const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const r = await fetch(`${env.GEMINI_BASE || "https://generativelanguage.googleapis.com"}/v1beta/models/${model}:generateContent`, {
-    method: 'POST', signal: AbortSignal.timeout(30000),
+    method: 'POST', signal: AbortSignal.timeout(40000),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: [{ role: 'user', parts: [{ text: query }] }],
+      ...(search ? { tools: [{ google_search: {} }] } : {}),
       generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.3 },
     }),
   });
+  if (search && r.status >= 400 && r.status !== 429) return askGemini(env, query, false);
   if (r.status === 429) throw new Error('Gemini’s rate limit was reached. Try again in a minute, or tomorrow if today’s requests are used up.');
   if (!r.ok) throw new Error(`Gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
@@ -108,7 +111,7 @@ async function askGemini(env, query) {
 }
 
 function toBook(g, books) {
-  const t = str(g.title, 80), au = str(g.author, 80);
+  const t = str(g.title, 160), au = str(g.author, 80);
   const base = (t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'book').slice(0, 32);
   let id = 'g-' + base, n = 2; while (books.some(b => b.id === id)) id = `g-${base}-${n++}`;
   let url = str(g.link, 300); try { if (new URL(url).protocol !== 'https:') url = ''; } catch { url = ''; }
@@ -193,7 +196,7 @@ export default {
         Object.assign(s, await loadState(env));   // re-read: moves made while Gemini was thinking must not be lost
         const added = [], skipped = [];
         for (const e of (Array.isArray(g.books) ? g.books : []).slice(0, 8)) {
-          if (!e.found || !str(e.author, 80)) { skipped.push(`${str(e.title, 80) || 'one title'} (not found)`); continue; }
+          if (!e.found || !str(e.author, 80)) { skipped.push(`${str(e.title, 160) || 'one title'} (not found)`); continue; }
           const book = toBook(e, s.books);
           if (s.books.some(b => b.t.toLowerCase() === book.t.toLowerCase() && b.au.toLowerCase() === book.au.toLowerCase())) { skipped.push(`${book.t} (already on the shelf)`); continue; }
           s.books.push(book); s.assign[book.id] = shelf; added.push(book);
