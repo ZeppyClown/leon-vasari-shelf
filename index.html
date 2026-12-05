@@ -111,12 +111,12 @@ a{color:var(--ink);text-decoration:none}
 .art .badge{border:1.5px solid currentColor;padding:.2em .4em .12em;font-family:var(--serif);font-weight:400;letter-spacing:.02em;line-height:1}
 .art-sp{font-size:calc(var(--ws)*.1);display:flex;flex-direction:column;align-items:center;padding:1.3em 0 1.5em}
 .art-sp svg{width:8em;height:8em;flex:none}
-.art-sp b{writing-mode:vertical-rl;font-family:var(--serif);font-weight:400;font-size:3.6em;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;line-height:1;margin:auto 0;color:var(--cobalt)}
+.art-sp b{writing-mode:vertical-rl;font-family:var(--serif);font-weight:400;font-size:3.6em;letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;line-height:1;margin:auto 0;color:var(--ac,var(--cobalt))}
 .art-sp span{font-family:var(--sans);font-weight:600;font-size:.95em;letter-spacing:.18em;margin-bottom:.7em}
 .art-sp .badge{font-size:1.9em}
 .art-cv{font-size:calc(var(--d)*.05);display:flex;flex-direction:column;padding:1.7em 1.5em 1.3em}
 .art-cv small{font-family:var(--sans);font-weight:600;font-size:.62em;letter-spacing:.24em;text-align:center;text-transform:uppercase}
-.art-cv h3{font-family:var(--serif);font-weight:400;font-size:3.6em;line-height:.88;letter-spacing:-.02em;text-transform:uppercase;color:var(--cobalt);text-align:center;margin:.3em 0 .25em}
+.art-cv h3{font-family:var(--serif);font-weight:400;font-size:3.6em;line-height:.88;letter-spacing:-.02em;text-transform:uppercase;color:var(--ac,var(--cobalt));text-align:center;margin:.3em 0 .25em;overflow-wrap:anywhere}
 .art-cv svg{width:100%;flex:1;min-height:0}
 .art-cv footer{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.6em;font-family:var(--sans);font-weight:600;font-size:.56em;letter-spacing:.16em;text-transform:uppercase}
 .art-cv .badge{font-size:2em}
@@ -216,6 +216,25 @@ a{color:var(--ink);text-decoration:none}
   .pg .move-options .box{padding:.4em .65em;min-height:2.1em}
   .pg{gap:.55em}
 }
+.cvin-kj{text-orientation:upright}
+.psub{white-space:normal;line-height:1.35}
+/* add-book panel + toast */
+.tabs .add{margin-left:10px;border-color:var(--cobalt);color:var(--cobalt)}
+.addp{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(237,235,230,.72);padding:16px}
+.addp[hidden]{display:none}
+.addp,.addp *{cursor:auto}.addp button{cursor:pointer}
+body.modal .cursor{visibility:hidden!important}
+.addf{width:min(440px,100%);background:var(--sheet);border:1px solid var(--rule);padding:26px 24px 22px;display:flex;flex-direction:column;gap:10px;box-shadow:0 30px 60px -30px rgba(20,20,20,.45)}
+.addf h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;letter-spacing:-.01em;margin-bottom:6px}
+.addf input{font:400 16px/1.3 var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:0;padding:10px 11px;width:100%;user-select:text;-webkit-user-select:text}
+.addf input:focus{outline:2px solid var(--cobalt);outline-offset:-2px}
+.addf label{margin-top:6px}
+.ashelf,.abtns{display:flex;gap:6px;flex-wrap:wrap}
+.ashelf button[aria-checked=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.abtns{margin-top:8px}
+.amsg{font:400 13px/1.4 var(--sans);color:var(--muted);min-height:1.4em}
+.amsg.err{color:#B3261E}
+.toast{position:fixed;left:50%;bottom:64px;z-index:61;transform:translate(-50%,calc(100% + 90px));background:var(--ink);color:var(--paper);padding:10px 14px;font:500 12.5px/1.35 var(--sans);max-width:min(420px,calc(100vw - 32px));pointer-events:none}
 @media (prefers-reduced-motion:reduce){
   .tabs .ind,.tabs button,.cursor .ring,.cursor .dot,.cursor .cl{transition:none}
 }
@@ -236,6 +255,7 @@ a{color:var(--ink);text-decoration:none}
   <button class="lbl" data-dec="read">Read</button>
   <button class="lbl" data-dec="rec">Recommended</button>
   <button class="lbl" data-dec="reading">Reading</button>
+  <button class="lbl add" aria-haspopup="dialog">+ Add book</button>
 </nav>
 
 <div class="case"></div>
@@ -269,6 +289,21 @@ a{color:var(--ink);text-decoration:none}
     <div class="pm"><div class="pmove"><span class="lbl">Move to</span><div class="move-options" role="group" aria-label="Move to shelf"></div></div></div>
   </div>
 </div>
+
+<div class="addp" role="dialog" aria-modal="true" aria-labelledby="addh" hidden>
+  <form class="addf" novalidate>
+    <h2 id="addh">Add a book</h2>
+    <span class="lbl" style="color:var(--muted)">Gemini finds the details / 本を追加</span>
+    <label class="lbl" for="aq">Title, author or description</label>
+    <input id="aq" autocomplete="off" maxlength="300" placeholder="e.g. Atomic Habits by James Clear">
+    <span class="lbl" id="ashl" style="margin-top:6px">Shelf</span>
+    <div class="ashelf" role="radiogroup" aria-labelledby="ashl"></div>
+    <div class="apw"><label class="lbl" for="apwi">Shelf password (once per device)</label><input id="apwi" type="password" autocomplete="current-password" style="margin-top:6px"></div>
+    <p class="amsg" aria-live="polite"></p>
+    <div class="abtns"><button type="submit" class="box lbl watch asub">Add with Gemini</button><button type="button" class="box lbl acancel">Cancel / 閉じる</button></div>
+  </form>
+</div>
+<div class="toast" role="status"></div>
 
 <div class="cursor"><div class="ring"></div><div class="dot"></div><div class="cl"><span>OPEN</span><span>開く</span></div></div>
 
@@ -318,6 +353,30 @@ const ART={lecture:{
   cv:'<div class="art art-cv"><small>Randy Pausch</small><h3>The Last<br>Lecture</h3>'+ILL+'<footer><span>with Jeffrey Zaslow</span><i class="badge">BOOK</i></footer></div>'}};
 FILMS.push({id:'lecture',art:'lecture',by:'A book by Randy Pausch',t:'The Last Lecture',ro:'SAIGO NO JUGYO',kj:'最後の授業',y:2008,g:'Memoir',len:'206 pages',syn:'Facing a terminal diagnosis, a beloved professor shares stories of childhood dreams, family, and the lessons that give a life meaning.',
   cr:'Written by Randy Pausch with Jeffrey Zaslow, from his 2007 lecture at Carnegie Mellon, “Really Achieving Your Childhood Dreams.”',cta:'Watch the lecture / 講義を見る',url:'https://youtu.be/ji5_MqicxSo?is=cqsN6IfDPdvuz3Zz'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MOTIF={
+  sun:(a,b)=>`<circle cx="50" cy="44" r="30" fill="${a}"/><g fill="#E6DBC4"><rect x="14" y="52" width="72" height="2.4"/><rect x="14" y="58" width="72" height="2.4"/><rect x="14" y="64" width="72" height="2.4"/></g><rect y="74" width="100" height="26" fill="${b}"/>`,
+  waves:(a,b)=>`<circle cx="66" cy="30" r="14" fill="${b}"/>${[50,62,74,86].map((y,i)=>`<path d="M0 ${y}q12.5-9 25 0t25 0t25 0t25 0V100H0z" fill="${i%2?b:a}"/>`).join('')}`,
+  mountain:(a,b)=>`<circle cx="70" cy="28" r="11" fill="${b}"/><path d="M0 88L36 34l22 30 10-12 32 36z" fill="${a}"/><path d="M36 34l9 13-9-4-9 5z" fill="#E6DBC4"/><rect y="86" width="100" height="14" fill="${b}"/>`,
+  rings:(a,b)=>[40,31,22,13,5].map((r,i)=>`<circle cx="50" cy="50" r="${r}" fill="${i%2?b:a}"/>`).join(''),
+  stripes:(a,b)=>`<g transform="rotate(-24 50 50)">${[-30,0,30,60,90].map((x,i)=>`<rect x="${x}" y="-30" width="15" height="160" fill="${i%2?b:a}"/>`).join('')}</g>`,
+  moon:(a,b)=>`<circle cx="50" cy="46" r="30" fill="${a}"/><circle cx="62" cy="38" r="26" fill="#E6DBC4"/>${[[18,20],[80,70],[26,78],[84,22]].map(([x,y])=>`<path d="M${x} ${y-4}l1.4 2.6 2.6 1.4-2.6 1.4-1.4 2.6-1.4-2.6-2.6-1.4 2.6-1.4z" fill="${b}"/>`).join('')}`,
+  tree:(a,b)=>`<rect y="80" width="100" height="20" fill="${b}"/><rect x="46" y="48" width="8" height="34" fill="#141414"/><circle cx="50" cy="38" r="26" fill="${a}"/><circle cx="38" cy="30" r="6" fill="${b}"/>`,
+  grid:(a,b)=>[0,1,2].flatMap(r=>[0,1,2].map(c=>`<rect x="${12+c*27}" y="${12+r*27}" width="22" height="22" fill="${(r+c)%2?b:a}"/>`)).join('')
+};
+function genArt(f){
+  const [a,b]=f.pal||['#1F3FB0','#C8432B'], svg=`<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${(MOTIF[f.motif]||MOTIF.sun)(a,b)}</svg>`;
+  const t=esc(f.t), surname=esc((f.au||'').split(/\s*(?:,|&| and )\s*/)[0].split(' ').pop().toUpperCase());
+  const spf=Math.min(3.6,58/Math.max(1,f.t.length)).toFixed(2), cvf=f.t.length>18?Math.max(1.9,3.6*18/f.t.length).toFixed(2):3.6;
+  return {sp:`<div class="art art-sp" style="--ac:${a}">${svg}<b style="font-size:${spf}em">${t}</b><span>${surname}</span><i class="badge">BOOK</i></div>`,
+    cv:`<div class="art art-cv" style="--ac:${a}"><small>${esc(f.au)}</small><h3 style="font-size:${cvf}em">${t}</h3>${svg}<footer><span>${esc(f.g)}</span><i class="badge">BOOK</i></footer></div>`};
+}
+const BOOKS_KEY='lv-books-v1', PW_KEY='lv-pw';
+function addFilm(b){
+  const have=FILMS.findIndex(f=>f.id===b.id);if(have>=0){FILMS[have].gone=false;return have;}
+  ART[b.id]=genArt(b);FILMS.push({...b,art:b.id});return FILMS.length-1;
+}
+try{for(const b of JSON.parse(localStorage.getItem(BOOKS_KEY))||[])addFilm(b);}catch{}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const EASE='cubic-bezier(.2,.8,.2,1)';
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
@@ -353,7 +412,7 @@ try{
     if(Object.hasOwn(saved,f.id)&&Object.hasOwn(SHELF_NAMES,saved[f.id]))assignments[f.id]=saved[f.id];
   }
 }catch{} // Private browsing and malformed saved data keep the default shelves usable.
-const filmsFor=key=>FILMS.map((f,i)=>i).filter(i=>key==='all'||assignments[FILMS[i].id]===key)
+const filmsFor=key=>FILMS.map((f,i)=>i).filter(i=>!FILMS[i].gone&&(key==='all'||assignments[FILMS[i].id]===key))
   .sort((a,b)=>FILMS[a].y-FILMS[b].y||a-b);
 function rebuildRow(row,films,centerFilm){
   const oldFilms=row.films, oldN=row.n, oldS=row.s;
@@ -451,7 +510,7 @@ function setActive(i,dir,instant){
 }
 
 /* tabs */
-const tabs=$$('.tabs button'), ind=$('.tabs .ind');
+const tabs=$$('.tabs button[data-dec]'), ind=$('.tabs .ind');
 document.fonts.ready.then(moveInd);
 function moveInd(){
   tabs.forEach(b=>{const on=b.dataset.dec===R.key;b.classList.toggle('on',on);
@@ -469,6 +528,7 @@ tabs.forEach(b=>b.addEventListener('click',()=>{
 $('.prev').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)-1;});
 $('.next').addEventListener('click',()=>{if(!isOpen&&!moving&&R.n)R.T=Math.round(R.T)+1;});
 addEventListener('keydown',e=>{
+  if(panelOpen){if(e.key==='Escape')closePanel();return;}
   if(moving)return;
   if(e.key==='Escape'&&isOpen){closeBook();return;}
   if(isOpen){
@@ -491,7 +551,7 @@ addEventListener('keydown',e=>{
 /* wheel */
 let wheelTO=0;
 addEventListener('wheel',e=>{
-  if(isOpen||moving||!R.n)return;e.preventDefault();
+  if(isOpen||moving||panelOpen||!R.n)return;e.preventDefault();
   const dl=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
   R.T+=dl/(ws+gap)*.5;
   clearTimeout(wheelTO);wheelTO=setTimeout(()=>{R.T=Math.round(R.T);},160);
@@ -546,14 +606,22 @@ function openBook(){
       options.querySelectorAll('button').forEach(b=>b.disabled=true);closeBook();
     });options.append(button);
   }
+  if(f.id.startsWith('g-')&&API&&pw){
+    const button=document.createElement('button');button.className='box lbl';button.textContent='Remove';
+    button.addEventListener('click',e=>{e.stopPropagation();if(pendingMove||bookTarget===0||!confirm(`Remove “${f.t}” from every device?`))return;
+      options.querySelectorAll('button').forEach(b=>b.disabled=true);closeBook();
+      api('DELETE','/books/'+encodeURIComponent(f.id)).then(applyServer,err=>toast('Not removed: '+err.message));});
+    options.append(button);
+  }
+  $('.watch').style.display=f.url?'':'none';
   $('.psub').textContent=`${f.ro} / ${f.kj}`;
   $('.ptitle').textContent=f.t;
   $('.pmeta').textContent=`${f.y} / ${f.g} / ${f.len||f.m+' min'}`;
-  $('.pcred').innerHTML=f.cr||'Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span>';
+  $('.pcred').innerHTML=f.art===f.id?esc(f.cr):f.cr||'Written and directed by Leon Vasari. <span style="white-space:nowrap">監督作品</span>';
   {const [en,jp]=(f.cta||'Watch the film / 映画を見る').split(' / ');$('.watch').innerHTML=en+' / <span style="white-space:nowrap">'+jp+'</span>';}bookFilm=f;
   $('.cvin>.lbl').textContent=f.by||'A Leon Vasari Film';$('.cvin-logo').style.display=f.by?'none':'';
   $('.psyn').textContent=f.syn;
-  $('.cvin-kj').textContent=f.kj;
+  {const k=$('.cvin-kj');k.textContent=f.kj;k.style.fontSize='';const n=[...f.kj].length;const m=VW<768?8:6;if(n>m)k.style.fontSize=(VW<768?1.5:2.9)*m/n+'em';}
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   bookTape=tp;isOpen=true;openAt=performance.now();bookTarget=1;
   tp.el.append(cvin,pg);tp.el.style.willChange='auto';shelf.style.zIndex=36;shelf.classList.add('book-open');
@@ -569,6 +637,7 @@ function finishClose(){
   plines.forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
   document.activeElement&&document.activeElement.blur();
   if(pendingMove)beginMove();
+  else if(pendingState)applyServer(pendingState);
 }
 $('.watch').addEventListener('click',e=>{e.stopPropagation();if(bookFilm&&bookFilm.url)window.open(bookFilm.url,'_blank','noopener');});
 $('.pclose').addEventListener('click',e=>{e.stopPropagation();closeBook();});
@@ -589,6 +658,7 @@ function beginMove(){
     x:Fx(r,focus)/H,y:source.row.idx,z:o*.2,ry:-90*o+tiltY*o,rx:tiltX*o,rz:-4.5*o};
   assignments[FILMS[job.i].id]=job.to;
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(assignments));}catch{}
+  syncMove(FILMS[job.i].id,job.to);
   rebuildRow(from,filmsFor(from.key));rebuildRow(target,filmsFor(target.key),job.i);
   moving.targetTape=target.tapes.find(t=>Math.abs(rel(target,t.v))<.1);
   moving.targetTape.el.classList.add('flight-slot');
@@ -601,7 +671,98 @@ function beginMove(){
 function finishMove(){
   const m=moving;m.clone.remove();m.source.el.classList.remove('flight-slot');m.targetTape.el.classList.remove('flight-slot');
   camY=R.idx;moving=null;shelf.removeAttribute('aria-busy');if(!isOpen)shelf.style.zIndex='';
+  if(pendingState&&!isOpen)applyServer(pendingState);
 }
+
+/* sync: one shared shelf on every device, via the Cloudflare Worker in /worker */
+const API='';
+let pw='';try{pw=localStorage.getItem(PW_KEY)||'';}catch{}
+let serverV=-1, pendingState=null, panelOpen=false, busy=false, toastAnim=null;
+const toastEl=$('.toast');
+function toast(msg){
+  toastEl.textContent=msg;toastAnim&&toastAnim.cancel();
+  toastAnim=toastEl.animate([{transform:'translate(-50%,calc(100% + 90px))'},{transform:'translate(-50%,0)',offset:.12},{transform:'translate(-50%,0)',offset:.88},{transform:'translate(-50%,calc(100% + 90px))'}],{duration:reduced?3000:4200,easing:EASE});
+}
+async function api(method,path,body){
+  const r=await fetch(API+path,{method,cache:'no-store',headers:{'content-type':'application/json',...(pw?{authorization:'Bearer '+pw}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&method!=='GET'){pw='';try{localStorage.removeItem(PW_KEY);}catch{}}
+  if(!r.ok)throw Object.assign(new Error(j.error||'Server error '+r.status),{status:r.status});
+  return j;
+}
+function applyServer(s){
+  if(!s||!Array.isArray(s.books)||s.v===serverV)return;
+  if(isOpen||moving){pendingState=s;return;}
+  pendingState=null;serverV=s.v;
+  const ids=new Set(s.books.map(b=>b.id));
+  for(const b of s.books)addFilm(b);
+  for(const f of FILMS){
+    if(f.id.startsWith('g-'))f.gone=!ids.has(f.id);
+    const to=s.assign[f.id];assignments[f.id]=Object.hasOwn(SHELF_NAMES,to)?to:f.id.startsWith('g-')?'reading':SEC(f);
+  }
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(assignments));localStorage.setItem(BOOKS_KEY,JSON.stringify(s.books));}catch{}
+  for(const row of ROWS){const nf=filmsFor(row.key);if(nf.join()!==row.films.join())rebuildRow(row,nf);}
+}
+function pull(){if(API)api('GET','/state').then(applyServer,()=>{});}
+function syncMove(id,to){
+  if(!API)return;
+  if(!pw){toast('Moved on this device only. Unlock syncing under “+ Add book”.');return;}
+  api('PUT','/assign',{id,to}).then(s=>{serverV=s.v;},e=>toast('Not synced: '+e.message));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull();});
+
+/* add-book panel */
+const addp=$('.addp'), addf=$('.addf'), aq=$('#aq'), apw=$('.apw'), apwi=$('#apwi'), amsg=$('.amsg'), asub=$('.asub');
+let addShelf='reading';
+const ashelf=$('.ashelf');
+for(const [key,label] of Object.entries(SHELF_NAMES)){
+  const b=document.createElement('button');b.type='button';b.className='box lbl';b.textContent=label;b.setAttribute('role','radio');b.dataset.s=key;
+  b.addEventListener('click',()=>{addShelf=key;ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===key));});
+  ashelf.append(b);
+}
+function say(msg,err){amsg.textContent=msg;amsg.classList.toggle('err',!!err);}
+function openPanel(){
+  if(isOpen||moving||panelOpen)return;
+  panelOpen=true;addp.hidden=false;document.body.classList.add('modal');
+  addShelf=Object.hasOwn(SHELF_NAMES,R.key)?R.key:'reading';
+  ashelf.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x.dataset.s===addShelf));
+  apw.hidden=!!pw;asub.textContent=pw?'Add with Gemini':'Unlock & add';
+  say(API?(pw?'Syncing is on for this device.':'Enter your shelf password once on this device.'):'The sync server is not set up yet.',!API);
+  addf.animate([{clipPath:'inset(0 0 100% 0)',transform:'translateY(24px)'},{clipPath:'inset(0 0 0 0)',transform:'none'}],{duration:reduced?1:520,easing:EASE});
+  aq.focus({preventScroll:true});
+}
+function closePanel(){if(!panelOpen||busy)return;panelOpen=false;addp.hidden=true;document.body.classList.remove('modal');$('.tabs .add').focus({preventScroll:true});}
+$('.tabs .add').addEventListener('click',e=>{e.stopPropagation();openPanel();});
+$('.acancel').addEventListener('click',closePanel);
+addp.addEventListener('pointerdown',e=>{if(e.target===addp)closePanel();});
+addf.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||!API)return;
+  const q=aq.value.trim();
+  if(!pw){if(!apwi.value){say('Enter your shelf password.',1);apwi.focus();return;}pw=apwi.value;}
+  busy=true;asub.disabled=true;
+  try{
+    if(!apw.hidden){
+      say('Checking password…');await api('POST','/auth');
+      try{localStorage.setItem(PW_KEY,pw);}catch{}
+      apw.hidden=true;apwi.value='';asub.textContent='Add with Gemini';
+      const s=await api('GET','/state');
+      if(!Object.keys(s.assign).length)applyServer(await api('PUT','/assign',{all:assignments}));else applyServer(s);
+      if(!q){say('Unlocked. Moves and new books now sync to every device.');return;}
+    }
+    if(!q){say('Type a book title.',1);aq.focus();return;}
+    say('Asking Gemini about “'+q+'”…');
+    const {book,state}=await api('POST','/books',{query:q,shelf:addShelf});
+    applyServer(state);
+    const i=FILMS.findIndex(f=>f.id===book.id), row=ROWS.find(r=>r.key===addShelf);
+    rebuildRow(row,filmsFor(row.key),i);aq.value='';
+    busy=false;closePanel();
+    if(row!==R)goRow(row.idx);
+    toast(`Added “${book.t}” to ${SHELF_NAMES[addShelf]}.`);
+  }catch(err){
+    if(err.status===401){apw.hidden=false;asub.textContent='Unlock & add';apwi.focus();}
+    say(err.message,1);
+  }finally{busy=false;asub.disabled=false;}
+});
 
 /* loop */
 ROWS.forEach(row=>rebuildRow(row,filmsFor(row.key)));
@@ -701,7 +862,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+requestAnimationFrame(frame);pull();
 })();
 </script>
 </body>
